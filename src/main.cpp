@@ -1,51 +1,62 @@
-//PROJETO - FARM DE MORANGO - MONITORAMENTO DE TEMPERATURA E UMIDADE
-#include "DHT.h"
-#include <Wire.h> //Inclusão da biblioteca wire
-#include <Adafruit_SSD1306.h> //Inclusão da biblioteca Adafruit_SSD1306.h
-#include <Adafruit_GFX.h>
-#include <SPI.h>
-#include <Adafruit_ST7789.h>
+#include <Arduino.h>
+#include "config.h"
+#include "secrets.h"
+#include "display/DisplayManager.h"
+#include "network/WifiManager.h"
+#include "network/WebPortal.h"
+#include "app/StandbyManager.h"
+#include "app/TextUtils.h"
 
-//Sensor de Humidade e Temperatura
-#define DHTPIN A1 // Entrada analógica A1
-#define DHTTYPE DHT11 // Tipo de Sensor: DHT11
-DHT dht(DHTPIN, DHTTYPE);
+DisplayManager display;
+WifiManager    wifi(WIFI_SSID, WIFI_PASS, LED_PIN);
+WebPortal      portal;
+StandbyManager standby(TEMPO_STANDBY);
 
-// Display SSD1306
-Adafruit_SSD1306 displayLED; 
+String textoAtual = NOME_PROJETO;
+
+void redesenha() {
+  display.showText(textoAtual, wifi.isConnected(), WiFi.RSSI());
+}
 
 void setup() {
-  Wire.begin(); 
-  displayLED.begin(); 
-  displayLED.clearDisplay(); 
-  Serial.begin(9600);
-  Serial.println(F("DHTxx test!"));
-  dht.begin();
-  pinMode(LED_BUILTIN, OUTPUT);
+  Serial.begin(115200);
+  pinMode(LED_PIN, OUTPUT);
+
+  if (!display.begin()) {
+    Serial.println("Falha ao iniciar o display SSD1306");
+    while (true) {                       // pisca o LED rápido para sinalizar o erro
+      digitalWrite(LED_PIN, !digitalRead(LED_PIN));
+      delay(100);
+    }
+  }
+
+  display.playBootAnimation();
+
+  display.showMessage("Conectando ao WiFi...", WIFI_SSID);
+  wifi.connect(20000);
+  display.showIP(WiFi.localIP().toString(), wifi.isConnected(), WiFi.RSSI());
+  delay(4000);
+
+  // Ligações entre os módulos
+  portal.onActivity([] { standby.registerActivity(); });
+  portal.onText([](const String& t) {
+    textoAtual = TextUtils::semAcentos(t).substring(0, MAX_TEXTO);
+    portal.setCurrentText(textoAtual);
+    redesenha();
+  });
+  wifi.onChange([](bool) { if (!standby.isActive()) redesenha(); });
+  standby.onEnter([] { display.setBrightness(0x30); });
+  standby.onExit([]  { display.setBrightness(0xCF); redesenha(); });
+
+  portal.begin();
+  portal.setCurrentText(textoAtual);
+  redesenha();
+  standby.registerActivity();            // zera o contador dos 30 s
 }
 
 void loop() {
-  // Reading temperature or humidity takes about 250 milliseconds!µm 
-  float umidade = dht.readHumidity(true);
-  float graus_celsius = dht.readTemperature(false);
-  Serial.print("Umidade: " + String(umidade, 1) + " C");
-  Serial.print("Temp: " + String(graus_celsius, 1) + " C");
-
-  displayLED.setTextColor(WHITE); 
-  displayLED.setTextSize(1); 
-  displayLED.setCursor(0, 0); 
-  displayLED.print("# Morango Farm #");
-  displayLED.println("");
-  displayLED.println("Temp: " + String(graus_celsius, 1) + " C");
-  displayLED.println("Umidade: " + String(umidade, 1)  + " %");
-    if (isnan(umidade) || isnan(graus_celsius)) {
-      displayLED.setTextColor(INVERSE);
-      displayLED.println("Status: ERROR ");
-    }else{
-      displayLED.setTextColor(INVERSE);
-      displayLED.println("Status: OFFLINE");
-    }
-  displayLED.display();
-  displayLED.clearDisplay();
-  delay(800);
+  portal.update();
+  wifi.update();
+  standby.update();
+  if (standby.isActive()) display.updateStandbyAnimation();
 }

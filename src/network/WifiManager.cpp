@@ -1,0 +1,50 @@
+#include "WifiManager.h"
+
+WifiManager::WifiManager(const char* ssid, const char* pass, int ledPin)
+  : _ssid(ssid), _pass(pass), _led(ledPin) {}
+
+bool WifiManager::connect(unsigned long timeoutMs) {
+  pinMode(_led, OUTPUT);
+  digitalWrite(_led, LOW);
+
+  WiFi.mode(WIFI_STA);
+  WiFi.begin(_ssid, _pass);
+
+  unsigned long inicio = millis();
+  while (WiFi.status() != WL_CONNECTED && millis() - inicio < timeoutMs) {
+    delay(250);
+    Serial.print(".");
+  }
+  Serial.println();
+
+  _last = isConnected();
+  digitalWrite(_led, _last ? HIGH : LOW);
+  return _last;
+}
+
+void WifiManager::update() {
+  if (millis() - _lastCheck < 3000) return;
+  _lastCheck = millis();
+
+  bool agora = isConnected();
+  digitalWrite(_led, agora ? HIGH : LOW);
+
+  if (agora != _last) {
+    _last = agora;
+    if (_onChange) _onChange(agora);
+  }
+
+  if (!agora) {
+    Serial.println("WiFi desconectado, reconectando...");
+    WiFi.disconnect();
+    WiFi.begin(_ssid, _pass);
+  }
+}
+
+bool WifiManager::isConnected() const {
+  return WiFi.status() == WL_CONNECTED;
+}
+
+void WifiManager::onChange(std::function<void(bool)> cb) {
+  _onChange = cb;
+}
