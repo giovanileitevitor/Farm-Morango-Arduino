@@ -10,10 +10,11 @@ public:
   bool begin();
   void playBootAnimation();                         // bloqueante, só no boot
   void showMessage(const String& linha1, const String& linha2 = "");
-  void showText(const String& text, bool wifiOk, long rssi);
+  void showText(const String& text, bool wifiOk, long rssi, const String& footer = "");
   void showIP(const String& ip, bool wifiOk, long rssi);
   void updateStandbyAnimation();                    // não bloqueante
   void setBrightness(uint8_t level);
+  void updateStandbyAnimation(const char* line1, const char* line2);   // não bloqueante
 
 private:
   Adafruit_SSD1306 _oled;

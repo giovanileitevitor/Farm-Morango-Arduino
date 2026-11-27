@@ -131,17 +131,17 @@ void DisplayManager::showMessage(const String& linha1, const String& linha2) {
   _oled.display();
 }
 
-void DisplayManager::showText(const String& text, bool wifiOk, long rssi) {
-  _oled.clearDisplay();
-  drawStatusBar(wifiOk, rssi);
+// void DisplayManager::showText(const String& text, bool wifiOk, long rssi) {
+//   _oled.clearDisplay();
+//   drawStatusBar(wifiOk, rssi);
 
-  _oled.setTextSize(1);
-  _oled.setTextColor(SSD1306_WHITE);
-  _oled.setTextWrap(true);
-  _oled.setCursor(0, 14);
-  _oled.print(text);
-  _oled.display();
-}
+//   _oled.setTextSize(1);
+//   _oled.setTextColor(SSD1306_WHITE);
+//   _oled.setTextWrap(true);
+//   _oled.setCursor(0, 14);
+//   _oled.print(text);
+//   _oled.display();
+// }
 
 void DisplayManager::showIP(const String& ip, bool wifiOk, long rssi) {
   _oled.clearDisplay();
@@ -172,5 +172,48 @@ void DisplayManager::updateStandbyAnimation() {
   _oled.setTextColor(SSD1306_WHITE);
   _oled.setCursor(_x + 14, _y + 3);
   _oled.print(NOME_PROJETO);
+  _oled.display();
+}
+
+void DisplayManager::updateStandbyAnimation(const char* line1, const char* line2) {
+  if (millis() - _lastFrame < 40) return;   // ~25 quadros por segundo
+  _lastFrame = millis();
+
+  int len = max((int)strlen(line1), (int)strlen(line2));
+  int w = 14 + 6 * len;    // morango (14 px) + texto (6 px por caractere)
+  int h = 18;              // duas linhas de texto
+
+  _x += _dx;
+  _y += _dy;
+  if (_x <= 0)                  { _x = 0;                  _dx = 1;  }
+  if (_x + w >= SCREEN_WIDTH)   { _x = SCREEN_WIDTH - w;   _dx = -1; }
+  if (_y <= 0)                  { _y = 0;                  _dy = 1;  }
+  if (_y + h >= SCREEN_HEIGHT)  { _y = SCREEN_HEIGHT - h;  _dy = -1; }
+
+  _oled.clearDisplay();
+  drawStrawberry(_x + 5, _y + 8, 4);
+  _oled.setTextSize(1);
+  _oled.setTextColor(SSD1306_WHITE);
+  _oled.setCursor(_x + 14, _y + 1);
+  _oled.print(line1);
+  _oled.setCursor(_x + 14, _y + 10);
+  _oled.print(line2);
+  _oled.display();
+}
+
+void DisplayManager::showText(const String& text, bool wifiOk, long rssi, const String& footer) {
+  _oled.clearDisplay();
+  drawStatusBar(wifiOk, rssi);
+
+  _oled.setTextSize(1);
+  _oled.setTextColor(SSD1306_WHITE);
+  _oled.setTextWrap(true);
+  _oled.setCursor(0, 14);
+  _oled.print(text);
+
+  if (footer.length() > 0) {          // última linha da tela
+    _oled.setCursor(0, 56);
+    _oled.print(footer);
+  }
   _oled.display();
 }
