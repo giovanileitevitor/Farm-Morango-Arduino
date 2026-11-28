@@ -1,28 +1,26 @@
 #pragma once
 #include <Arduino.h>
-#include <Wire.h>
+#include <SPI.h>
 #include <Adafruit_GFX.h>
-#include <Adafruit_SSD1306.h>
+#include <Adafruit_ST7789.h>
 
 class DisplayManager {
 public:
   DisplayManager();
   bool begin();
   void playBootAnimation();                         // bloqueante, só no boot
-  void showMessage(const String& linha1, const String& linha2 = "");
-  void showText(const String& text, bool wifiOk, long rssi);
-  void showIP(const String& ip, bool wifiOk, long rssi);
-  void updateStandbyAnimation();                    // não bloqueante
-  void setBrightness(uint8_t level);
+  void updateStandbyScreen(const char* line1, const char* line2, const char* line3,
+                           bool wifiOk, const String& ip, const char* wifiSsid);
 
 private:
-  Adafruit_SSD1306 _oled;
+  Adafruit_ST7789 _tft;
 
-  // estado da animação de standby
-  unsigned long _lastFrame = 0;
-  int _x = 10, _y = 20, _dx = 1, _dy = 1;
+  bool _inStandby = false;
+  String _standbyLine1, _standbyLine2, _standbyLine3, _standbyIp, _standbySsid;
+  bool _standbyWifiOk = false;
+  unsigned long _lastAsteriskFrame = 0;
+  uint16_t _asteriskAngle = 0;
 
-  void drawStatusBar(bool wifiOk, long rssi);
   void drawStrawberry(int cx, int cy, int r);
-  void drawTitle(int letters, int yAnim);
+  void drawRotatingAsterisk();
 };
