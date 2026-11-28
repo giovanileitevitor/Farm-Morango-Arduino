@@ -6,46 +6,28 @@
 #include "network/WebPortal.h"
 #include "network/SupabaseClient.h"
 #include "sensor/SensorManager.h"
-#include "app/StandbyManager.h"
 #include "app/TextUtils.h"
 
 DisplayManager display;
 WifiManager    wifi(WIFI_SSID, WIFI_PASS, LED_PIN);
 WebPortal      portal;
-StandbyManager standby(TEMPO_STANDBY);
 SensorManager  sensor(DHT_PIN, DHT11);
 SupabaseClient supabase;
 
 String textoAtual = NOME_PROJETO;
-String ultimoRodape = "";
 unsigned long ultimoEnvio = 0;
 bool jaEnviou = false;
 
 // Estados dos atuadores (ainda sem hardware ligado: seguem false)
 bool aguaLigada = false;
 bool ventoLigado = false;
-char standbyL1[16] = "";
-char standbyL2[16] = "";
-unsigned long ultimoTextoStandby = 0;
+char standbyL1[32] = "Dados do sensor DHT11:";
+char standbyL2[32] = "";
+char standbyL3[32] = "";
+unsigned long ultimaAtualizacaoStandby = 0;
 unsigned long ultimaAtualizacaoPortal = 0;
-
-String montaRodape() {
-  char buf[32];
-  if (sensor.isFailing()) {
-    snprintf(buf, sizeof(buf), "SENSOR FALHOU %.0fC/%.0f%%", TEMP_PADRAO, UMID_PADRAO);
-    return String(buf);
-  }
-  if (!sensor.hasData()) return "Sensor: aguardando";
-  snprintf(buf, sizeof(buf), "T:%.1fC U:%.0f%% %s",
-           sensor.temperature(), sensor.humidity(),
-           supabase.lastStatus() == 201 ? "OK" : "--");
-  return String(buf);
-}
-
-void redesenha() {
-  ultimoRodape = montaRodape();
-  display.showText(textoAtual, wifi.isConnected(), WiFi.RSSI(), ultimoRodape);
-}
+String standbyIp = "0.0.0.0";
+bool standbyWifiOk = false;
 
 void enviaLeitura() {
   FarmReading r = { sensor.temperature(), sensor.humidity(), aguaLigada, ventoLigado };
@@ -56,11 +38,13 @@ void enviaLeitura() {
 
 void atualizaTextoStandby() {
   if (sensor.hasLastValid()) {
-    snprintf(standbyL1, sizeof(standbyL1), "T:%.1fC", sensor.lastTemperature());
-    snprintf(standbyL2, sizeof(standbyL2), "U:%.0f%%", sensor.lastHumidity());
+    snprintf(standbyL1, sizeof(standbyL1), "Dados do sensor DHT11:");
+    snprintf(standbyL2, sizeof(standbyL2), "Temp: %.1f C", sensor.lastTemperature());
+    snprintf(standbyL3, sizeof(standbyL3), "Umidade: %.1f %%", sensor.lastHumidity());
   } else {
-    snprintf(standbyL1, sizeof(standbyL1), "ERRO SENSOR");
-    snprintf(standbyL2, sizeof(standbyL2), "DHT11");
+    snprintf(standbyL1, sizeof(standbyL1), "Dados do sensor DHT11:");
+    snprintf(standbyL2, sizeof(standbyL2), "Temp: --.- C");
+    snprintf(standbyL3, sizeof(standbyL3), "Umidade: --.- %%");
   }
 }
 
@@ -97,41 +81,28 @@ void setup() {
   sensor.begin();
   display.playBootAnimation();
 
-  display.showMessage("Conectando ao WiFi...", WIFI_SSID);
   wifi.connect(20000);
-  display.showIP(WiFi.localIP().toString(), wifi.isConnected(), WiFi.RSSI());
-  delay(4000);
 
   supabase.begin(SUPABASE_URL, SUPABASE_KEY);
 
-  // Ligações entre os módulos
-  portal.onActivity([] { standby.registerActivity(); });
+  // O texto recebido continua visível no portal; o TFT mantém a tela do sensor.
   portal.onText([](const String& t) {
     textoAtual = TextUtils::semAcentos(t).substring(0, MAX_TEXTO);
     portal.setCurrentText(textoAtual);
-    redesenha();
-  });
-  wifi.onChange([](bool) { if (!standby.isActive()) redesenha(); });
-  standby.onEnter([] {
-    display.setBrightness(0x30);
-    atualizaTextoStandby();
-    ultimoTextoStandby = millis();
-  });
-  standby.onExit([]  { 
-    display.setBrightness(0xCF); 
-    redesenha(); 
   });
 
   portal.begin();
   portal.setCurrentText(textoAtual);
-  redesenha();
-  standby.registerActivity();
+  atualizaTextoStandby();
+  standbyWifiOk = wifi.isConnected();
+  standbyIp = WiFi.localIP().toString();
+  display.updateStandbyScreen(standbyL1, standbyL2, standbyL3, standbyWifiOk, standbyIp, WIFI_SSID);
+  ultimaAtualizacaoStandby = millis();
 }
 
 void loop() {
   portal.update();
   wifi.update();
-  standby.update();
   sensor.update();
 
   if (millis() - ultimaAtualizacaoPortal >= 1000) {
@@ -145,13 +116,11 @@ void loop() {
     enviaLeitura();
   }
 
- if (standby.isActive()) {
-    if (millis() - ultimoTextoStandby >= 1000) {   // atualiza o texto 1x por segundo
-      ultimoTextoStandby = millis();
-      atualizaTextoStandby();
-    }
-    display.updateStandbyAnimation(standbyL1, standbyL2);
-  } else if (montaRodape() != ultimoRodape) {
-    redesenha();
+  if (millis() - ultimaAtualizacaoStandby >= 1000) {
+    ultimaAtualizacaoStandby = millis();
+    atualizaTextoStandby();
+    standbyWifiOk = wifi.isConnected();
+    standbyIp = WiFi.localIP().toString();
   }
+  display.updateStandbyScreen(standbyL1, standbyL2, standbyL3, standbyWifiOk, standbyIp, WIFI_SSID);
 }
