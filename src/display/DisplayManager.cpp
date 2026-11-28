@@ -4,216 +4,212 @@
 namespace {
   const char* TITULO = "Morango";
   const char* SUB    = "Farm";
-  const int X_TITULO = 22;
-  const int Y_TITULO = 6;
-  const int X_SUB_FINAL = 40;
-  const int Y_SUB = 28;
-  const int ALTURA_BARRA = 11;
-  const int LOGO_W = 86;
-  const int LOGO_H = 14;
+  const int CHAR_W = 24, CHAR_H = 32;            // texto tamanho 4
+  const int X_TITULO = (320 - 7 * CHAR_W) / 2;   // 76
+  const int Y_TITULO = 40;
+  const int X_SUB_FINAL = (320 - 4 * CHAR_W) / 2; // 112
+  const int Y_SUB = 96;
+
+  const int BAR_H = 28;
+  const int FOOTER_H = 28;
+
+  const uint16_t COR_FUNDO = ST77XX_BLACK;
+  const uint16_t COR_TEXTO = ST77XX_WHITE;
+  const uint16_t COR_TEXTO2 = ST77XX_YELLOW;
+  const uint16_t COR_TEXTO3 = ST77XX_CYAN;
+  const uint16_t COR_TEXTO4 = ST77XX_MAGENTA;
+  const uint16_t COR_TEXTO5 = ST77XX_ORANGE;
+  const uint16_t COR_TEXTO6 = ST77XX_GREEN;
+  const uint16_t COR_TEXTO7 = ST77XX_BLUE;
+  const uint16_t COR_TEXTO8 = ST77XX_RED;
+  const uint16_t COR_BARRA = 0xD149;             // vermelho morango
 }
 
 DisplayManager::DisplayManager()
-  : _oled(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, -1) {}
+  : _tft(TFT_CS, TFT_DC, TFT_RST) {}
 
 bool DisplayManager::begin() {
-  Wire.begin(SDA_PIN, SCL_PIN);
-  if (!_oled.begin(SSD1306_SWITCHCAPVCC, OLED_ADDRESS)) {
-    return false;
-  }
-  _oled.setRotation(2);   // 180°; use 0 para a orientação normal
-  _oled.clearDisplay();
-  _oled.display();
+  SPI.begin(TFT_SCK, -1, TFT_MOSI, TFT_CS);   // sem MISO
+  _tft.init(240, 320);                        // resolução em retrato
+  _tft.setSPISpeed(40000000);
+  _tft.setRotation(1);                        // paisagem; use 3 para girar 180°
+  _tft.fillScreen(COR_FUNDO);
   return true;
 }
 
 void DisplayManager::setBrightness(uint8_t level) {
-  _oled.ssd1306_command(SSD1306_SETCONTRAST);
-  _oled.ssd1306_command(level);
+  (void)level;   // este módulo não tem controle de backlight
 }
 
-// ---------- Desenhos básicos ----------
-void DisplayManager::drawStrawberry(int cx, int cy, int r) {
-  _oled.fillCircle(cx, cy, r, SSD1306_WHITE);
-  _oled.fillTriangle(cx - r, cy, cx + r, cy, cx, cy + r + r / 2 + 1, SSD1306_WHITE);
-  if (r >= 5) {
-    _oled.drawPixel(cx - 2, cy - 1, SSD1306_BLACK);
-    _oled.drawPixel(cx + 2, cy - 1, SSD1306_BLACK);
-    _oled.drawPixel(cx,     cy + 2, SSD1306_BLACK);
-    _oled.drawPixel(cx - 2, cy + 3, SSD1306_BLACK);
-    _oled.drawPixel(cx + 2, cy + 3, SSD1306_BLACK);
-    _oled.drawLine(cx, cy - r, cx - 3, cy - r - 3, SSD1306_WHITE);
-    _oled.drawLine(cx, cy - r, cx + 3, cy - r - 3, SSD1306_WHITE);
-    _oled.drawLine(cx, cy - r, cx,     cy - r - 4, SSD1306_WHITE);
+void DisplayManager::leaveStandby() {
+  if (_inStandby) {
+    _tft.fillScreen(COR_FUNDO);
+    _inStandby = false;
   }
 }
 
-void DisplayManager::drawTitle(int letters, int yAnim) {
-  _oled.setTextSize(2);
-  _oled.setTextColor(SSD1306_WHITE);
-  for (int i = 0; i < letters; i++) {
-    int y = (i == letters - 1) ? yAnim : Y_TITULO;
-    _oled.setCursor(X_TITULO + i * 12, y);
-    _oled.write(TITULO[i]);
+// ---------- Desenhos ----------
+void DisplayManager::drawStrawberry(int cx, int cy, int r) {
+  _tft.fillCircle(cx, cy, r, ST77XX_RED);
+  _tft.fillTriangle(cx - r, cy, cx + r, cy, cx, cy + r + r / 2 + 1, ST77XX_RED);
+
+  // folhas (coroa verde)
+  _tft.fillTriangle(cx - r / 2, cy - r + 2, cx + r / 2, cy - r + 2,
+                    cx, cy - r - r / 3, ST77XX_GREEN);
+
+  // sementes
+  if (r >= 8) {
+    int s = r / 4;
+    _tft.fillRect(cx - r / 2, cy - s, 2, 2, ST77XX_YELLOW);
+    _tft.fillRect(cx + r / 2, cy - s, 2, 2, ST77XX_YELLOW);
+    _tft.fillRect(cx,         cy + s, 2, 2, ST77XX_YELLOW);
+    _tft.fillRect(cx - r / 3, cy + r / 2 + 2, 2, 2, ST77XX_YELLOW);
+    _tft.fillRect(cx + r / 3, cy + r / 2 + 2, 2, 2, ST77XX_YELLOW);
   }
 }
 
 void DisplayManager::drawStatusBar(bool wifiOk, long rssi) {
-  _oled.fillRect(0, 0, SCREEN_WIDTH, ALTURA_BARRA, SSD1306_WHITE);
-  _oled.setTextSize(1);
-  _oled.setTextColor(SSD1306_BLACK);
-  _oled.setCursor(2, 2);
-  _oled.print(NOME_PROJETO);
+  _tft.fillRect(0, 0, SCREEN_WIDTH, BAR_H, COR_BARRA);
+  _tft.setTextSize(2);
+  _tft.setTextColor(COR_TEXTO);
+  _tft.setCursor(6, 6);
+  _tft.print(NOME_PROJETO);
 
   if (wifiOk) {
     int nivel = rssi > -55 ? 4 : rssi > -65 ? 3 : rssi > -75 ? 2 : 1;
     for (int i = 0; i < 4; i++) {
-      int h = 2 + i * 2;
-      int x = 108 + i * 5;
-      if (i < nivel) _oled.fillRect(x, 9 - h, 3, h, SSD1306_BLACK);
-      else           _oled.drawRect(x, 9 - h, 3, h, SSD1306_BLACK);
+      int h = 6 + i * 5;               // 6, 11, 16, 21
+      int x = 270 + i * 10;
+      if (i < nivel) _tft.fillRect(x, 25 - h, 7, h, COR_TEXTO);
+      else           _tft.drawRect(x, 25 - h, 7, h, COR_TEXTO);
     }
   } else {
-    _oled.setCursor(116, 2);
-    _oled.print("X");
+    _tft.setCursor(296, 6);
+    _tft.print("X");
   }
-  _oled.setTextColor(SSD1306_WHITE);
 }
 
 // ---------- Telas ----------
 void DisplayManager::playBootAnimation() {
+  _inStandby = false;
+  _tft.fillScreen(COR_FUNDO);
+  _tft.setTextSize(4);
+  _tft.setTextColor(COR_TEXTO);
   const int total = strlen(TITULO);
 
-  for (int letra = 1; letra <= total; letra++) {
-    for (int y = -16; y <= Y_TITULO; y += 4) {
-      _oled.clearDisplay();
-      drawTitle(letra, y);
-      _oled.display();
+  // 1) Letras de "Morango" caem, uma por vez (só a coluna da letra é redesenhada)
+  for (int i = 0; i < total; i++) {
+    int x = X_TITULO + i * CHAR_W;
+    for (int y = -CHAR_H; y <= Y_TITULO; y += 8) {
+      _tft.fillRect(x, 0, CHAR_W, Y_TITULO + CHAR_H, COR_FUNDO);
+      _tft.setCursor(x, y);
+      _tft.write(TITULO[i]);
       delay(15);
     }
   }
 
-  for (int x = SCREEN_WIDTH; x >= X_SUB_FINAL; x -= 6) {
-    _oled.clearDisplay();
-    drawTitle(total, Y_TITULO);
-    _oled.setCursor(x, Y_SUB);
-    _oled.print(SUB);
-    _oled.display();
+  // 2) "Farm" desliza da direita
+  _tft.setTextColor(COR_BARRA);
+  for (int x = SCREEN_WIDTH; ; x -= 12) {
+    if (x < X_SUB_FINAL) x = X_SUB_FINAL;
+    _tft.fillRect(x, Y_SUB, 4 * CHAR_W + 12, CHAR_H, COR_FUNDO);
+    _tft.setCursor(x, Y_SUB);
+    _tft.print(SUB);
     delay(15);
+    if (x == X_SUB_FINAL) break;
   }
 
-  for (int r = 1; r <= 6; r++) {
-    _oled.clearDisplay();
-    drawTitle(total, Y_TITULO);
-    _oled.setCursor(X_SUB_FINAL, Y_SUB);
-    _oled.print(SUB);
-    drawStrawberry(108, 36, r);
-    _oled.display();
-    delay(80);
+  // 3) Morango cresce ao lado de "Farm"
+  for (int r = 2; r <= 16; r += 2) {
+    drawStrawberry(262, 108, r);
+    delay(60);
   }
 
+  // 4) Barra de carregamento
+  _tft.drawRect(40, 170, 240, 20, COR_TEXTO);
   for (int p = 0; p <= 100; p += 4) {
-    _oled.fillRect(14, 52, 100, 10, SSD1306_BLACK);
-    _oled.drawRect(14, 52, 100, 10, SSD1306_WHITE);
-    _oled.fillRect(16, 54, (96 * p) / 100, 6, SSD1306_WHITE);
-    _oled.display();
+    _tft.fillRect(42, 172, (236 * p) / 100, 16, ST77XX_YELLOW);
     delay(25);
   }
 }
 
 void DisplayManager::showMessage(const String& linha1, const String& linha2) {
-  _oled.clearDisplay();
-  _oled.setTextSize(1);
-  _oled.setTextColor(SSD1306_WHITE);
-  _oled.setCursor(0, 0);
-  _oled.println(linha1);
-  _oled.println(linha2);
-  _oled.display();
-}
-
-// void DisplayManager::showText(const String& text, bool wifiOk, long rssi) {
-//   _oled.clearDisplay();
-//   drawStatusBar(wifiOk, rssi);
-
-//   _oled.setTextSize(1);
-//   _oled.setTextColor(SSD1306_WHITE);
-//   _oled.setTextWrap(true);
-//   _oled.setCursor(0, 14);
-//   _oled.print(text);
-//   _oled.display();
-// }
-
-void DisplayManager::showIP(const String& ip, bool wifiOk, long rssi) {
-  _oled.clearDisplay();
-  drawStatusBar(wifiOk, rssi);
-
-  _oled.setTextSize(1);
-  _oled.setTextColor(SSD1306_WHITE);
-  _oled.setCursor(0, 16);
-  _oled.println(wifiOk ? "WiFi conectado!" : "Sem WiFi");
-  _oled.println();
-  _oled.println("Acesse no celular:");
-  _oled.print(ip);
-  _oled.display();
-}
-
-void DisplayManager::updateStandbyAnimation() {
-  if (millis() - _lastFrame < 40) return;   // ~25 quadros por segundo
-  _lastFrame = millis();
-
-  _x += _dx;
-  _y += _dy;
-  if (_x <= 0 || _x + LOGO_W >= SCREEN_WIDTH)  _dx = -_dx;
-  if (_y <= 0 || _y + LOGO_H >= SCREEN_HEIGHT) _dy = -_dy;
-
-  _oled.clearDisplay();
-  drawStrawberry(_x + 5, _y + 5, 4);
-  _oled.setTextSize(1);
-  _oled.setTextColor(SSD1306_WHITE);
-  _oled.setCursor(_x + 14, _y + 3);
-  _oled.print(NOME_PROJETO);
-  _oled.display();
-}
-
-void DisplayManager::updateStandbyAnimation(const char* line1, const char* line2) {
-  if (millis() - _lastFrame < 40) return;   // ~25 quadros por segundo
-  _lastFrame = millis();
-
-  int len = max((int)strlen(line1), (int)strlen(line2));
-  int w = 14 + 6 * len;    // morango (14 px) + texto (6 px por caractere)
-  int h = 18;              // duas linhas de texto
-
-  _x += _dx;
-  _y += _dy;
-  if (_x <= 0)                  { _x = 0;                  _dx = 1;  }
-  if (_x + w >= SCREEN_WIDTH)   { _x = SCREEN_WIDTH - w;   _dx = -1; }
-  if (_y <= 0)                  { _y = 0;                  _dy = 1;  }
-  if (_y + h >= SCREEN_HEIGHT)  { _y = SCREEN_HEIGHT - h;  _dy = -1; }
-
-  _oled.clearDisplay();
-  drawStrawberry(_x + 5, _y + 8, 4);
-  _oled.setTextSize(1);
-  _oled.setTextColor(SSD1306_WHITE);
-  _oled.setCursor(_x + 14, _y + 1);
-  _oled.print(line1);
-  _oled.setCursor(_x + 14, _y + 10);
-  _oled.print(line2);
-  _oled.display();
+  _tft.fillScreen(COR_FUNDO);
+  _inStandby = false;
+  _tft.setTextSize(2);
+  _tft.setTextColor(COR_TEXTO);
+  _tft.setCursor(4, 8);
+  _tft.println(linha1);
+  _tft.setCursor(4, 40);
+  _tft.println(linha2);
 }
 
 void DisplayManager::showText(const String& text, bool wifiOk, long rssi, const String& footer) {
-  _oled.clearDisplay();
+  leaveStandby();
   drawStatusBar(wifiOk, rssi);
 
-  _oled.setTextSize(1);
-  _oled.setTextColor(SSD1306_WHITE);
-  _oled.setTextWrap(true);
-  _oled.setCursor(0, 14);
-  _oled.print(text);
+  // área do texto (redesenha só esta região, sem apagar a tela toda)
+  _tft.fillRect(0, BAR_H, SCREEN_WIDTH, SCREEN_HEIGHT - BAR_H - FOOTER_H, COR_FUNDO);
+  _tft.setTextSize(2);
+  _tft.setTextColor(COR_TEXTO);
+  _tft.setTextWrap(true);
+  _tft.setCursor(4, BAR_H + 8);
+  _tft.print(text);
 
-  if (footer.length() > 0) {          // última linha da tela
-    _oled.setCursor(0, 56);
-    _oled.print(footer);
+  // rodapé
+  _tft.fillRect(0, SCREEN_HEIGHT - FOOTER_H, SCREEN_WIDTH, FOOTER_H, COR_FUNDO);
+  if (footer.length() > 0) {
+    _tft.setCursor(4, SCREEN_HEIGHT - FOOTER_H + 6);
+    _tft.print(footer);
   }
-  _oled.display();
+}
+
+void DisplayManager::showIP(const String& ip, bool wifiOk, long rssi) {
+  _tft.fillScreen(COR_FUNDO);
+  _inStandby = false;
+  drawStatusBar(wifiOk, rssi);
+
+  _tft.setTextSize(2);
+  _tft.setTextColor(COR_TEXTO);
+  _tft.setCursor(4, 44);
+  _tft.println(wifiOk ? "WiFi conectado!" : "Sem WiFi");
+  _tft.setCursor(4, 90);
+  _tft.println("Acesse no celular:");
+  _tft.setTextSize(3);
+  _tft.setCursor(4, 130);
+  _tft.print(ip);
+}
+
+void DisplayManager::updateStandbyAnimation(const char* line1, const char* line2) {
+  if (millis() - _lastFrame < 30) return;
+  _lastFrame = millis();
+
+  if (!_inStandby) {                    // primeiro quadro: limpa a tela uma única vez
+    _tft.fillScreen(COR_FUNDO);
+    _inStandby = true;
+    _px = -1;
+  }
+
+  int len = max((int)strlen(line1), (int)strlen(line2));
+  int w = 32 + 12 * len;                // morango + texto tamanho 2
+  int h = 36;
+
+  if (_px >= 0) _tft.fillRect(_px, _py, _pw, _ph, COR_FUNDO);   // apaga só o quadro anterior
+
+  _x += _dx;
+  _y += _dy;
+  if (_x <= 0)                 { _x = 0;                 _dx = 2;  }
+  if (_x + w >= SCREEN_WIDTH)  { _x = SCREEN_WIDTH - w;  _dx = -2; }
+  if (_y <= 0)                 { _y = 0;                 _dy = 2;  }
+  if (_y + h >= SCREEN_HEIGHT) { _y = SCREEN_HEIGHT - h; _dy = -2; }
+
+  drawStrawberry(_x + 14, _y + 18, 10);
+  _tft.setTextSize(2);
+  _tft.setTextColor(COR_TEXTO);
+  _tft.setCursor(_x + 30, _y + 2);
+  _tft.print(line1);
+  _tft.setCursor(_x + 30, _y + 20);
+  _tft.print(line2);
+
+  _px = _x; _py = _y; _pw = w; _ph = h;
 }

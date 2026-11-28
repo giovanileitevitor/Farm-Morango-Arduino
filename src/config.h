@@ -19,12 +19,10 @@ constexpr int   LIMITE_FALHAS = 3;        // leituras inválidas seguidas até d
 
 // Pinos do TFT (SPI)
 constexpr int TFT_CS   = 5;
-constexpr int TFT_DC   = 27;
-constexpr int TFT_RST  = 26;
-constexpr int TFT_BL   = 25;   // backlight (PWM)
+constexpr int TFT_DC   = 21;   // antes 27
+constexpr int TFT_RST  = 22;   // antes 26
 constexpr int TFT_SCK  = 18;
 constexpr int TFT_MOSI = 23;
-constexpr int TFT_MISO = 19;
 
 constexpr int SCREEN_WIDTH = 320;    // modo paisagem
 constexpr int SCREEN_HEIGHT = 240;
