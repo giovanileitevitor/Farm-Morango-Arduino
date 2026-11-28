@@ -3,12 +3,18 @@
 WifiManager::WifiManager(const char* ssid, const char* pass, int ledPin)
   : _ssid(ssid), _pass(pass), _led(ledPin) {}
 
-bool WifiManager::connect(unsigned long timeoutMs) {
+void WifiManager::startConnect() {
   pinMode(_led, OUTPUT);
   digitalWrite(_led, LOW);
 
   WiFi.mode(WIFI_STA);
   WiFi.begin(_ssid, _pass);
+  _last = isConnected();
+  _lastCheck = millis();
+}
+
+bool WifiManager::connect(unsigned long timeoutMs) {
+  startConnect();
 
   unsigned long inicio = millis();
   while (WiFi.status() != WL_CONNECTED && millis() - inicio < timeoutMs) {

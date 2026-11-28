@@ -12,7 +12,7 @@ constexpr int MAX_TEXTO = 100;
 constexpr unsigned long TEMPO_STANDBY = 30000UL;
 constexpr const char* NOME_PROJETO = "Morango Farm";
 constexpr int DHT_PIN = 4;                          // GPIO do DHT11 (ajuste conforme sua ligação)
-constexpr unsigned long INTERVALO_ENVIO = 30000UL;  // 30 segundos
+constexpr unsigned long INTERVALO_ENVIO = 300000UL; // 5 minutos
 constexpr float TEMP_PADRAO = 0.0f;       // valor enviado se o sensor falhar
 constexpr float UMID_PADRAO = 10.0f;
 constexpr int   LIMITE_FALHAS = 3;        // leituras inválidas seguidas até declarar falha
@@ -24,5 +24,5 @@ constexpr int TFT_RST  = 22;   // antes 26
 constexpr int TFT_SCK  = 18;
 constexpr int TFT_MOSI = 23;
 
-constexpr int SCREEN_WIDTH = 320;    // modo paisagem
-constexpr int SCREEN_HEIGHT = 240;
+constexpr int SCREEN_WIDTH = 240;    // modo retrato
+constexpr int SCREEN_HEIGHT = 320;

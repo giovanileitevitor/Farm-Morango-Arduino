@@ -60,20 +60,21 @@ String WebPortal::_buildPage() {
 <meta name='viewport' content='width=device-width, initial-scale=1'>
 <title>Morango Farm</title>
 <style>
-body{font-family:sans-serif;background:#fff0f3;margin:0;padding:20px;color:#333}
+body{font-family:sans-serif;background:#fff0f3;margin:0;padding:20px;color:#00008b}
 .card{max-width:420px;margin:auto;background:#fff;border-radius:16px;padding:20px;box-shadow:0 4px 12px rgba(0,0,0,.12)}
-h1{color:#d6284a;margin-top:0;font-size:1.5rem}
-h2{font-size:1rem;color:#555;margin:20px 0 8px}
+h1{color:#00008b;margin-top:0;font-size:1.5rem}
+h2{font-size:1rem;color:#00008b;margin:20px 0 8px}
 .medidas{display:flex;gap:12px}
 .medida{flex:1;background:#fff0f3;border-radius:12px;padding:12px;text-align:center}
-.valor{font-size:2rem;font-weight:bold;color:#d6284a}
-.rotulo{font-size:.85rem;color:#777}
-#status{margin-top:8px;font-size:.85rem;color:#777;text-align:center}
-#status.falha{color:#c0392b;font-weight:bold}
-textarea{width:100%;box-sizing:border-box;font-size:1.1rem;padding:10px;border:2px solid #f2a5b5;border-radius:10px;resize:none}
-button{width:100%;margin-top:12px;padding:14px;font-size:1.1rem;border:none;border-radius:10px;background:#d6284a;color:#fff}
+.valor{font-size:2rem;font-weight:bold;color:#00008b}
+.rotulo{font-size:.85rem;color:#00008b}
+#status{margin-top:8px;font-size:.85rem;color:#00008b;text-align:center}
+#status.falha{color:#00008b;font-weight:bold}
+textarea{width:100%;box-sizing:border-box;font-size:1.1rem;padding:10px;border:2px solid #f2a5b5;border-radius:10px;resize:none;color:#00008b}
+textarea::placeholder{color:#00008b}
+button{width:100%;margin-top:12px;padding:14px;font-size:1.1rem;border:none;border-radius:10px;background:#d6284a;color:#00008b}
 button:active{background:#a81d38}
-small{color:#777}
+small{color:#00008b}
 .atual{margin-top:16px;padding:10px;background:#f5f5f5;border-radius:10px;word-break:break-word}
 </style></head><body><div class='card'>
 <h1>&#127827; Morango Farm</h1>

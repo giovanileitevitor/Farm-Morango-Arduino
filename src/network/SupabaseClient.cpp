@@ -11,7 +11,10 @@ void SupabaseClient::begin(const char* url, const char* key) {
 }
 
 void SupabaseClient::send(const FarmReading& r) {
-  if (_queue) xQueueOverwrite(_queue, &r);
+  if (_queue) {
+    _lastStatus = -3;  // aguardando resposta da API
+    xQueueOverwrite(_queue, &r);
+  }
 }
 
 void SupabaseClient::taskEntry(void* arg) {
@@ -34,9 +37,9 @@ void SupabaseClient::post(const FarmReading& r) {
   }
 
   // temperature e umidade são varchar na tabela, então vão como texto
-  char payload[128];
+  char payload[160];
   snprintf(payload, sizeof(payload),
-           "{\"temperature\":\"%.1f\",\"umidade\":\"%.1f\",\"water_on\":%s,\"wind_on\":%s}",
+           "{\"device_id\":\"farm_01\",\"temperature\":\"%.1f\",\"umidade\":\"%.1f\",\"water_on\":%s,\"wind_on\":%s}",
            r.temperature, r.humidity,
            r.waterOn ? "true" : "false",
            r.windOn ? "true" : "false");

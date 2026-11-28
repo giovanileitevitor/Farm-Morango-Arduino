@@ -15,19 +15,18 @@ SensorManager  sensor(DHT_PIN, DHT11);
 SupabaseClient supabase;
 
 String textoAtual = NOME_PROJETO;
+String mensagemWeb = "________";
 unsigned long ultimoEnvio = 0;
 bool jaEnviou = false;
 
 // Estados dos atuadores (ainda sem hardware ligado: seguem false)
 bool aguaLigada = false;
 bool ventoLigado = false;
-char standbyL1[32] = "Dados do sensor DHT11:";
 char standbyL2[32] = "";
 char standbyL3[32] = "";
 unsigned long ultimaAtualizacaoStandby = 0;
 unsigned long ultimaAtualizacaoPortal = 0;
 String standbyIp = "0.0.0.0";
-bool standbyWifiOk = false;
 
 void enviaLeitura() {
   FarmReading r = { sensor.temperature(), sensor.humidity(), aguaLigada, ventoLigado };
@@ -38,11 +37,9 @@ void enviaLeitura() {
 
 void atualizaTextoStandby() {
   if (sensor.hasLastValid()) {
-    snprintf(standbyL1, sizeof(standbyL1), "Dados do sensor DHT11:");
     snprintf(standbyL2, sizeof(standbyL2), "Temp: %.1f C", sensor.lastTemperature());
     snprintf(standbyL3, sizeof(standbyL3), "Umidade: %.1f %%", sensor.lastHumidity());
   } else {
-    snprintf(standbyL1, sizeof(standbyL1), "Dados do sensor DHT11:");
     snprintf(standbyL2, sizeof(standbyL2), "Temp: --.- C");
     snprintf(standbyL3, sizeof(standbyL3), "Umidade: --.- %%");
   }
@@ -79,24 +76,24 @@ void setup() {
   }
 
   sensor.begin();
+  wifi.startConnect();
   display.playBootAnimation();
-
-  wifi.connect(20000);
 
   supabase.begin(SUPABASE_URL, SUPABASE_KEY);
 
-  // O texto recebido continua visível no portal; o TFT mantém a tela do sensor.
+  // O texto recebido pelo HTTP aparece no campo Mensagem Web do TFT.
   portal.onText([](const String& t) {
     textoAtual = TextUtils::semAcentos(t).substring(0, MAX_TEXTO);
+    mensagemWeb = textoAtual;
     portal.setCurrentText(textoAtual);
   });
 
   portal.begin();
   portal.setCurrentText(textoAtual);
   atualizaTextoStandby();
-  standbyWifiOk = wifi.isConnected();
   standbyIp = WiFi.localIP().toString();
-  display.updateStandbyScreen(standbyL1, standbyL2, standbyL3, standbyWifiOk, standbyIp, WIFI_SSID);
+  display.updateStandbyScreen(standbyL2, standbyL3, standbyIp,
+                              WIFI_SSID, mensagemWeb, supabase.lastStatus());
   ultimaAtualizacaoStandby = millis();
 }
 
@@ -110,7 +107,7 @@ void loop() {
     atualizaPortal();
   }
 
-  // Envio para o Supabase a cada 10 s (com leitura válida ou valores padrão em falha)
+  // Envio para o Supabase a cada 5 min (com leitura válida ou valores padrão em falha)
   if ((sensor.hasData() || sensor.isFailing()) && wifi.isConnected() &&
       (!jaEnviou || millis() - ultimoEnvio >= INTERVALO_ENVIO)) {
     enviaLeitura();
@@ -119,8 +116,8 @@ void loop() {
   if (millis() - ultimaAtualizacaoStandby >= 1000) {
     ultimaAtualizacaoStandby = millis();
     atualizaTextoStandby();
-    standbyWifiOk = wifi.isConnected();
     standbyIp = WiFi.localIP().toString();
   }
-  display.updateStandbyScreen(standbyL1, standbyL2, standbyL3, standbyWifiOk, standbyIp, WIFI_SSID);
+  display.updateStandbyScreen(standbyL2, standbyL3, standbyIp,
+                              WIFI_SSID, mensagemWeb, supabase.lastStatus());
 }

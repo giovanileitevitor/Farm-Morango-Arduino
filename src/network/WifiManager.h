@@ -6,6 +6,7 @@
 class WifiManager {
 public:
   WifiManager(const char* ssid, const char* pass, int ledPin);
+  void startConnect();                      // inicia conexão sem bloquear
   bool connect(unsigned long timeoutMs);   // bloqueante, usar só no boot
   void update();                           // chamar no loop()
   bool isConnected() const;
