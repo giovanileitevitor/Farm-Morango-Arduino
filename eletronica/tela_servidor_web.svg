@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="1120" viewBox="0 0 600 1120" role="img" aria-labelledby="title desc">
+  <title id="title">Prévia da página web Morango Farm</title>
+  <desc id="desc">Página local com leitura dos sensores, status, formulário para enviar texto e mensagem atual no TFT.</desc>
+  <rect width="600" height="1120" fill="#fff0f3"/>
+  <rect x="30" y="28" width="540" height="1064" rx="22" fill="#ffffff" stroke="#f4dce2" stroke-width="2"/>
+  <text x="60" y="100" font-family="Arial,sans-serif" font-size="35" font-weight="700" fill="#00008b">🍓 Morango Farm</text>
+
+  <!-- Cartões de sensores -->
+  <rect x="60" y="145" width="226" height="214" rx="18" fill="#fff0f3"/>
+  <rect x="314" y="145" width="226" height="214" rx="18" fill="#fff0f3"/>
+  <text x="173" y="238" text-anchor="middle" font-family="Arial,sans-serif" font-size="54" font-weight="700" fill="#00008b">25.0°C</text>
+  <text x="173" y="300" text-anchor="middle" font-family="Arial,sans-serif" font-size="26" fill="#00008b">Temperatura</text>
+  <text x="427" y="238" text-anchor="middle" font-family="Arial,sans-serif" font-size="54" font-weight="700" fill="#00008b">49%</text>
+  <text x="427" y="300" text-anchor="middle" font-family="Arial,sans-serif" font-size="26" fill="#00008b">Umidade</text>
+  <text x="300" y="401" text-anchor="middle" font-family="Arial,sans-serif" font-size="22" fill="#00008b">Sensor OK - atualiza a cada 2 s</text>
+
+  <!-- Formulário -->
+  <text x="60" y="494" font-family="Arial,sans-serif" font-size="26" font-weight="700" fill="#00008b">Enviar texto para o display</text>
+  <rect x="60" y="525" width="480" height="280" rx="16" fill="#ffffff" stroke="#f2a5b5" stroke-width="4"/>
+  <text x="82" y="578" font-family="Arial,sans-serif" font-size="25" fill="#8393a3">Digite o texto para o display...</text>
+  <rect x="60" y="829" width="480" height="72" rx="14" fill="#d6284a"/>
+  <text x="300" y="875" text-anchor="middle" font-family="Arial,sans-serif" font-size="25" font-weight="700" fill="#00008b">Enviar para o display</text>
+  <text x="60" y="929" font-family="Arial,sans-serif" font-size="18" fill="#00008b">Máximo de 100 caracteres.</text>
+
+  <!-- Mensagem no display -->
+  <rect x="60" y="960" width="480" height="92" rx="14" fill="#f5f5f5"/>
+  <text x="80" y="997" font-family="Arial,sans-serif" font-size="19" fill="#00008b" font-weight="700">No display agora:</text>
+  <text x="80" y="1028" font-family="Arial,sans-serif" font-size="19" fill="#00008b">________</text>
+</svg>

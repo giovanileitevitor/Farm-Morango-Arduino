@@ -40,6 +40,12 @@ O `SPI.begin()` configura `SCK=GPIO 18`, `MOSI=GPIO 23`, `MISO=-1` e `CS=GPIO 5`
 
 Exibida durante cinco segundos. Mostra o título **Morango Farm**, a versão **V 1.0.0** e o inventor **Giovani L Vitor**. A animação desenha o crescimento em etapas: semente, planta e morango.
 
+### Prévia da tela principal do TFT
+
+![Prévia da tela principal no display TFT](eletronica/tela_display_tft.svg)
+
+Prévia ilustrativa baseada no layout atual do firmware; os valores de sensor, rede e mensagem são exemplos.
+
 ### Tela principal no TFT
 
 É a tela de operação contínua, em fundo branco. Exibe:
@@ -56,6 +62,10 @@ Os ícones de medição e rede usam verde; o morango é vermelho e o texto é az
 ### Página web local
 
 A página servida pelo próprio ESP32 apresenta os valores de temperatura e umidade, estado do sensor, formulário para enviar texto ao display e o texto atualmente exibido. O navegador atualiza as medidas a cada dois segundos.
+
+![Prévia da página do servidor web Morango Farm](eletronica/tela_servidor_web.svg)
+
+Prévia ilustrativa baseada no HTML/CSS atual do servidor; os valores exibidos são exemplos.
 
 ## APIs e serviços
 
