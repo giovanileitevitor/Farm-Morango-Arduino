@@ -17,9 +17,9 @@ DisplayManager::DisplayManager()
 
 bool DisplayManager::begin() {
   SPI.begin(TFT_SCK, -1, TFT_MOSI, TFT_CS);   // sem MISO
-  _tft.init(240, 320);                        // controlador ST7789, 240x320
+  _tft.init(240, 240);                        // controlador ST7789, 240x240
   _tft.setSPISpeed(40000000);
-  _tft.setRotation(0);                        // retrato, texto em pé
+  _tft.setRotation(0);                        // texto em pé no display quadrado
   _tft.invertDisplay(false);                  // evita cores complementares no painel
   _tft.fillScreen(COR_FUNDO);
   return true;
@@ -71,7 +71,7 @@ void DisplayManager::drawWifiIcon(int cx, int cy) {
 
 void DisplayManager::drawApiStatusIcon(int statusCode) {
   const int cx = 220;
-  const int cy = 18;
+  const int cy = 14;
   uint16_t color = statusCode >= 200 && statusCode < 300 ? COR_ICONE_VERDE :
                    statusCode == 0 || statusCode == -3 ? COR_ICONE_VERDE : ST77XX_RED;
   _tft.drawCircle(cx, cy, 7, color);
@@ -106,16 +106,16 @@ void DisplayManager::playBootAnimation() {
   _tft.setTextColor(COR_TEXTO_AZUL);
   const char* versao = "V 1.0.0";
   _tft.getTextBounds(versao, 0, 0, &x1, &y1, &largura, &altura);
-  _tft.setCursor((SCREEN_WIDTH - largura) / 2, 282);
+  _tft.setCursor((SCREEN_WIDTH - largura) / 2, 207);
   _tft.print(versao);
   const char* inventor = "Giovani L Vitor";
   _tft.getTextBounds(inventor, 0, 0, &x1, &y1, &largura, &altura);
-  _tft.setCursor((SCREEN_WIDTH - largura) / 2, 303);
+  _tft.setCursor((SCREEN_WIDTH - largura) / 2, 228);
   _tft.print(inventor);
 
   auto desenhaCrescimento = [this](unsigned long elapsed) {
-    const int soloY = 226;
-    _tft.fillRect(72, 80, 96, 148, COR_CARTAO);
+    const int soloY = 174;
+    _tft.fillRect(72, 55, 96, 123, COR_CARTAO);
     _tft.drawLine(92, soloY, 148, soloY, 0x8200);
 
     if (elapsed < 800) {
@@ -126,18 +126,18 @@ void DisplayManager::playBootAnimation() {
     unsigned long crescimento = elapsed < 2800 ? elapsed - 800 : 2000;
     int alturaHaste = (int)min(52UL, crescimento * 52UL / 2000UL);
     int topo = soloY - alturaHaste;
-    _tft.drawLine(120, soloY, 120, topo, ST77XX_GREEN);
-    _tft.drawLine(119, soloY, 119, topo + 3, ST77XX_GREEN);
+    _tft.drawLine(120, soloY, 120, topo, COR_ICONE_VERDE);
+    _tft.drawLine(119, soloY, 119, topo + 3, COR_ICONE_VERDE);
 
     if (alturaHaste > 12) {
       int folhaY = soloY - alturaHaste / 2;
-      _tft.drawLine(120, folhaY, 107, folhaY - 7, ST77XX_GREEN);
-      _tft.fillTriangle(107, folhaY - 7, 116, folhaY - 3, 111, folhaY + 1, ST77XX_GREEN);
+      _tft.drawLine(120, folhaY, 107, folhaY - 7, COR_ICONE_VERDE);
+      _tft.fillTriangle(107, folhaY - 7, 116, folhaY - 3, 111, folhaY + 1, COR_ICONE_VERDE);
     }
     if (alturaHaste > 30) {
       int folhaY = topo + 13;
-      _tft.drawLine(120, folhaY, 133, folhaY - 7, ST77XX_GREEN);
-      _tft.fillTriangle(133, folhaY - 7, 124, folhaY - 3, 129, folhaY + 1, ST77XX_GREEN);
+      _tft.drawLine(120, folhaY, 133, folhaY - 7, COR_ICONE_VERDE);
+      _tft.fillTriangle(133, folhaY - 7, 124, folhaY - 3, 129, folhaY + 1, COR_ICONE_VERDE);
     }
 
     if (elapsed >= 2800) {
@@ -180,9 +180,9 @@ void DisplayManager::updateStandbyScreen(const char* temperatureText, const char
   _tft.print(NOME_PROJETO);
   drawApiStatusIcon(apiStatus);
 
-  const int tileY = 52;
+  const int tileY = 40;
   const int tileW = 102;
-  const int tileH = 76;
+  const int tileH = 58;
   const int tempTileX = 12;
   const int humidityTileX = 126;
   _tft.fillRoundRect(tempTileX, tileY, tileW, tileH, 12, COR_TILE);
@@ -199,9 +199,9 @@ void DisplayManager::updateStandbyScreen(const char* temperatureText, const char
   uint16_t boundsW, boundsH;
   _tft.getTextBounds(tempValue, 0, 0, &boundsX, &boundsY, &boundsW, &boundsH);
   int tempGroupX = tempTileX + (tileW - (18 + (int)boundsW)) / 2;
-  drawThermometerIcon(tempGroupX + 5, 85);
+  drawThermometerIcon(tempGroupX + 5, 68);
   int tempX = tempGroupX + 18;
-  _tft.setCursor(tempX, 89);
+  _tft.setCursor(tempX, 73);
   _tft.print(tempValue);
   const char* grau = strstr(tempValue, " C");
   if (grau) {
@@ -210,21 +210,21 @@ void DisplayManager::updateStandbyScreen(const char* temperatureText, const char
     int16_t prefixX, prefixY;
     uint16_t prefixW, prefixH;
     _tft.getTextBounds(prefix.c_str(), 0, 0, &prefixX, &prefixY, &prefixW, &prefixH);
-    _tft.drawCircle(tempX + prefixW + 2, 82, 1, COR_TEXTO_AZUL);
+    _tft.drawCircle(tempX + prefixW + 2, 67, 1, COR_TEXTO_AZUL);
   }
 
   _tft.getTextBounds(humidityValue, 0, 0, &boundsX, &boundsY, &boundsW, &boundsH);
   int humidityGroupX = humidityTileX + (tileW - (18 + (int)boundsW)) / 2;
-  drawHumidityIcon(humidityGroupX + 6, 85);
+  drawHumidityIcon(humidityGroupX + 6, 68);
   int humidityX = humidityGroupX + 18;
-  _tft.setCursor(humidityX, 89);
+  _tft.setCursor(humidityX, 73);
   _tft.print(humidityValue);
 
   // Nome do Wi-Fi e IP centralizados na mesma linha.
   const int networkX = 12;
-  const int networkY = 138;
+  const int networkY = 105;
   const int networkW = SCREEN_WIDTH - 24;
-  _tft.fillRoundRect(networkX, networkY, networkW, 58, 10, COR_TILE);
+  _tft.fillRoundRect(networkX, networkY, networkW, 38, 10, COR_TILE);
   _tft.setFont(nullptr);
   _tft.setTextSize(1);
   _tft.setTextColor(COR_TEXTO_AZUL);
@@ -235,16 +235,16 @@ void DisplayManager::updateStandbyScreen(const char* temperatureText, const char
                      &networkTextWidth, &networkTextHeight);
   const int networkGroupWidth = 18 + networkTextWidth;
   const int networkGroupX = networkX + (networkW - networkGroupWidth) / 2;
-  drawWifiIcon(networkGroupX + 7, networkY + 29);
-  _tft.setCursor(networkGroupX + 18, networkY + 32);
+  drawWifiIcon(networkGroupX + 7, networkY + 19);
+  _tft.setCursor(networkGroupX + 18, networkY + 23);
   _tft.print(networkText);
 
-  _tft.fillRoundRect(12, 206, SCREEN_WIDTH - 24, 88, 10, COR_TILE);
+  _tft.fillRoundRect(12, 153, SCREEN_WIDTH - 24, 76, 10, COR_TILE);
   _tft.setTextColor(COR_TEXTO_AZUL);
-  _tft.setCursor(20, 224);
+  _tft.setCursor(20, 169);
   _tft.print("Mensagem Web:");
   _tft.setTextColor(COR_TEXTO_AZUL);
-  _tft.setCursor(20, 244);
+  _tft.setCursor(20, 184);
   _tft.setTextWrap(true);
   _tft.print(webMessage);
   _tft.setTextWrap(false);
