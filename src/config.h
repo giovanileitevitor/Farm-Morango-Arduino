@@ -24,5 +24,5 @@ constexpr int TFT_RST  = 22;   // antes 26
 constexpr int TFT_SCK  = 18;
 constexpr int TFT_MOSI = 23;
 
-constexpr int SCREEN_WIDTH = 240;    // modo retrato
-constexpr int SCREEN_HEIGHT = 320;
+constexpr int SCREEN_WIDTH = 240;
+constexpr int SCREEN_HEIGHT = 240;   // display quadrado 240x240
