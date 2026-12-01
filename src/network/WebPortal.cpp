@@ -43,12 +43,17 @@ void WebPortal::_handleSend() {
 // JSON consultado pela página a cada 2 s.
 // Não chama _onActivity: a atualização automática não deve impedir o standby.
 void WebPortal::_handleData() {
-  char json[96];
+  char json[144];
   if (_sensor.hasValue) {
-    snprintf(json, sizeof(json), "{\"t\":%.1f,\"u\":%.0f,\"s\":%d}",
-             _sensor.temperature, _sensor.humidity, _sensor.status);
+    snprintf(json, sizeof(json),
+             "{\"t\":%.1f,\"u\":%.0f,\"s\":%d,\"fan\":%s,\"water\":%s}",
+             _sensor.temperature, _sensor.humidity, _sensor.status,
+             _sensor.fanOn ? "true" : "false", _sensor.waterOn ? "true" : "false");
   } else {
-    snprintf(json, sizeof(json), "{\"t\":null,\"u\":null,\"s\":%d}", _sensor.status);
+    snprintf(json, sizeof(json),
+             "{\"t\":null,\"u\":null,\"s\":%d,\"fan\":%s,\"water\":%s}",
+             _sensor.status, _sensor.fanOn ? "true" : "false",
+             _sensor.waterOn ? "true" : "false");
   }
   _server.sendHeader("Cache-Control", "no-store");
   _server.send(200, "application/json", json);
@@ -70,6 +75,12 @@ h2{font-size:1rem;color:#00008b;margin:20px 0 8px}
 .rotulo{font-size:.85rem;color:#00008b}
 #status{margin-top:8px;font-size:.85rem;color:#00008b;text-align:center}
 #status.falha{color:#00008b;font-weight:bold}
+.atuadores{display:flex;gap:12px;margin-top:12px}
+.atuador{flex:1;background:#fff0f3;border-radius:12px;padding:12px;text-align:center}
+.atuador .rotulo{display:block;margin-bottom:4px}
+.estado{font-size:1rem;font-weight:bold}
+.estado.ligado{color:#008000}
+.estado.desligado{color:#666}
 textarea{width:100%;box-sizing:border-box;font-size:1.1rem;padding:10px;border:2px solid #f2a5b5;border-radius:10px;resize:none;color:#00008b}
 textarea::placeholder{color:#00008b}
 button{width:100%;margin-top:12px;padding:14px;font-size:1.1rem;border:none;border-radius:10px;background:#d6284a;color:#00008b}
@@ -84,6 +95,10 @@ small{color:#00008b}
   <div class='medida'><div class='valor'><span id='u'>--</span>%</div><div class='rotulo'>Umidade</div></div>
 </div>
 <div id='status'>Carregando...</div>
+<div class='atuadores'>
+  <div class='atuador'><span class='rotulo'>Ventilador</span><span id='fan' class='estado desligado'>Desligado</span></div>
+  <div class='atuador'><span class='rotulo'>Bomba d'água</span><span id='water' class='estado desligado'>Desligada</span></div>
+</div>
 
 <h2>Enviar texto para o display</h2>
 <form method='POST' action='/enviar'>
@@ -103,6 +118,12 @@ function atualiza(){
   fetch('/dados').then(function(r){return r.json();}).then(function(d){
     document.getElementById('t').textContent = d.t === null ? '--' : d.t.toFixed(1);
     document.getElementById('u').textContent = d.u === null ? '--' : d.u.toFixed(0);
+    var fan = document.getElementById('fan');
+    fan.textContent = d.fan ? 'Ligado' : 'Desligado';
+    fan.className = 'estado ' + (d.fan ? 'ligado' : 'desligado');
+    var water = document.getElementById('water');
+    water.textContent = d.water ? 'Ligada' : 'Desligada';
+    water.className = 'estado ' + (d.water ? 'ligado' : 'desligado');
     var st = document.getElementById('status');
     st.className = '';
     if (d.s === 1) st.textContent = 'Sensor OK - atualiza a cada 2 s';

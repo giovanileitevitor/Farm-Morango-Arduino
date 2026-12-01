@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" role="img" aria-labelledby="title desc">
-  <title id="title">Morango Farm — ligações ESP32, DHT11 e TFT ST7789</title>
-  <desc id="desc">Diagrama consolidado dos dispositivos e dos pinos usados pelo firmware ESP32.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1160" viewBox="0 0 1600 1160" role="img" aria-labelledby="title desc">
+  <title id="title">Morango Farm — ligações atuais e componentes previstos</title>
+  <desc id="desc">Diagrama das ligações atuais de ESP32, DHT11 e TFT, com sensor resistivo de solo, ventilador, bomba d'água e aquecedor mostrados à parte como componentes previstos, sem pinos definidos.</desc>
   <defs>
     <linearGradient id="bg" x2="0" y2="1"><stop stop-color="#f7fbff"/><stop offset="1" stop-color="#eaf1f8"/></linearGradient>
     <linearGradient id="board" x2="0" y2="1"><stop stop-color="#16835b"/><stop offset="1" stop-color="#086344"/></linearGradient>
@@ -11,18 +11,20 @@
       .card{fill:#fff;stroke:#d3e0e9;stroke-width:2;rx:22}
       .head{font-size:23px;font-weight:700}.body{font-size:17px}.small{font-size:14px;fill:#536b7c}
       .pin{font-size:15px;font-weight:700;fill:#163044}.wire{fill:none;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+      .planned{fill:#f9fbfd;stroke:#94a8b7;stroke-width:2;stroke-dasharray:8 6;rx:16}
+      .plannedText{font-size:16px;font-weight:700}.plannedNote{font-size:13px;fill:#718391}
       .power{stroke:#e44343}.ground{stroke:#293541}.dht{stroke:#e9b82d}.cs{stroke:#f28c28}.sck{stroke:#9959bd}.dc{stroke:#3878d4}.rst{stroke:#16a6b5}.mosi{stroke:#17a45b}
     </style>
   </defs>
-  <rect width="1600" height="1000" fill="url(#bg)"/>
-  <text x="800" y="64" text-anchor="middle" class="title">Morango Farm — diagrama de ligações</text>
-  <text x="800" y="98" text-anchor="middle" class="subtitle">ESP32 DevKit · Sensor DHT11 · Display TFT 240 × 240 ST7789 · SPI</text>
+  <rect width="1600" height="1160" fill="url(#bg)"/>
+  <text x="800" y="64" text-anchor="middle" class="title">Morango Farm — ligações e componentes previstos</text>
+  <text x="800" y="98" text-anchor="middle" class="subtitle">ESP32 DevKit · DHT11 e TFT 240 × 320 ST7789 atualmente conectados</text>
 
   <!-- Cabos de sinal, desenhados antes dos módulos para ficarem atrás deles. -->
   <path class="wire power" d="M440 430 H530"/><path class="wire dht" d="M440 480 H530"/><path class="wire ground" d="M440 530 H530"/>
-  <path class="wire power" d="M1030 430 H1120"/><path class="wire ground" d="M1030 470 H1120"/>
-  <path class="wire cs" d="M1030 510 H1120"/><path class="wire sck" d="M1030 550 H1120"/>
-  <path class="wire dc" d="M1030 590 H1120"/><path class="wire rst" d="M1030 630 H1120"/><path class="wire mosi" d="M1030 670 H1120"/>
+  <path class="wire power" d="M1030 480 H1120"/><path class="wire ground" d="M1030 512 H1120"/>
+  <path class="wire cs" d="M1030 544 H1120"/><path class="wire sck" d="M1030 576 H1120"/>
+  <path class="wire dc" d="M1030 608 H1120"/><path class="wire rst" d="M1030 640 H1120"/><path class="wire mosi" d="M1030 672 H1120"/>
 
   <!-- DHT11 -->
   <rect x="50" y="180" width="390" height="610" class="card"/>
@@ -55,42 +57,83 @@
   <circle cx="530" cy="430" r="8" fill="#e44343"/><circle cx="530" cy="480" r="8" fill="#e9b82d"/><circle cx="530" cy="530" r="8" fill="#293541"/>
   <text x="550" y="436" class="pin">3V3</text><text x="550" y="486" class="pin">GPIO 4</text><text x="550" y="536" class="pin">GND</text>
   <!-- sinais TFT no lado direito -->
-  <circle cx="1030" cy="430" r="8" fill="#e44343"/><circle cx="1030" cy="470" r="8" fill="#293541"/>
-  <circle cx="1030" cy="510" r="8" fill="#f28c28"/><circle cx="1030" cy="550" r="8" fill="#9959bd"/>
-  <circle cx="1030" cy="590" r="8" fill="#3878d4"/><circle cx="1030" cy="630" r="8" fill="#16a6b5"/><circle cx="1030" cy="670" r="8" fill="#17a45b"/>
-  <text x="1005" y="436" text-anchor="end" class="pin">3V3</text><text x="1005" y="476" text-anchor="end" class="pin">GND</text>
-  <text x="1005" y="516" text-anchor="end" class="pin">GPIO 5</text><text x="1005" y="556" text-anchor="end" class="pin">GPIO 18</text>
-  <text x="1005" y="596" text-anchor="end" class="pin">GPIO 21</text><text x="1005" y="636" text-anchor="end" class="pin">GPIO 22</text><text x="1005" y="676" text-anchor="end" class="pin">GPIO 23</text>
+  <circle cx="1030" cy="480" r="8" fill="#e44343"/><circle cx="1030" cy="512" r="8" fill="#293541"/>
+  <circle cx="1030" cy="544" r="8" fill="#f28c28"/><circle cx="1030" cy="576" r="8" fill="#9959bd"/>
+  <circle cx="1030" cy="608" r="8" fill="#3878d4"/><circle cx="1030" cy="640" r="8" fill="#16a6b5"/><circle cx="1030" cy="672" r="8" fill="#17a45b"/>
+  <text x="1005" y="486" text-anchor="end" class="pin">3V3</text><text x="1005" y="518" text-anchor="end" class="pin">GND</text>
+  <text x="1005" y="550" text-anchor="end" class="pin">GPIO 5</text><text x="1005" y="582" text-anchor="end" class="pin">GPIO 18</text>
+  <text x="1005" y="614" text-anchor="end" class="pin">GPIO 21</text><text x="1005" y="646" text-anchor="end" class="pin">GPIO 22</text><text x="1005" y="678" text-anchor="end" class="pin">GPIO 23</text>
 
-  <!-- TFT quadrado ST7789 -->
+  <!-- TFT retrato ST7789 -->
   <rect x="1120" y="180" width="430" height="610" class="card"/>
   <text x="1335" y="225" text-anchor="middle" class="head">TFT ST7789</text>
-  <text x="1335" y="253" text-anchor="middle" class="small">240 × 240 · interface SPI</text>
-  <rect x="1240" y="275" width="190" height="190" rx="12" fill="#18232d" stroke="#778792" stroke-width="5"/>
-  <rect x="1252" y="287" width="166" height="166" rx="5" fill="#fff"/>
-  <text x="1335" y="345" text-anchor="middle" font-size="15" font-weight="700" fill="#0011">Morango Farm</text>
-  <text x="1335" y="375" text-anchor="middle" font-size="12" fill="#0011">Temperatura · Umidade</text>
-  <text x="1335" y="402" text-anchor="middle" font-size="12" fill="#0011">Wi-Fi · Mensagem Web</text>
-  <text x="1145" y="434" class="pin">VCC</text><text x="1145" y="474" class="pin">GND</text>
-  <text x="1145" y="514" class="pin">CS</text><text x="1145" y="554" class="pin">SCL / SCK</text>
-  <text x="1145" y="594" class="pin">DC</text><text x="1145" y="634" class="pin">RES / RST</text><text x="1145" y="674" class="pin">SDA / MOSI</text>
-  <text x="1255" y="434" class="body">3V3</text><text x="1255" y="474" class="body">GND</text>
-  <text x="1255" y="514" class="body">GPIO 5</text><text x="1255" y="554" class="body">GPIO 18</text>
-  <text x="1255" y="594" class="body">GPIO 21</text><text x="1255" y="634" class="body">GPIO 22</text><text x="1255" y="674" class="body">GPIO 23</text>
-  <circle cx="1120" cy="430" r="7" fill="#e44343"/><circle cx="1120" cy="470" r="7" fill="#293541"/>
-  <circle cx="1120" cy="510" r="7" fill="#f28c28"/><circle cx="1120" cy="550" r="7" fill="#9959bd"/>
-  <circle cx="1120" cy="590" r="7" fill="#3878d4"/><circle cx="1120" cy="630" r="7" fill="#16a6b5"/><circle cx="1120" cy="670" r="7" fill="#17a45b"/>
+  <text x="1335" y="253" text-anchor="middle" class="small">240 × 320 · interface SPI</text>
+  <rect x="1257" y="270" width="150" height="200" rx="12" fill="#18232d" stroke="#778792" stroke-width="5"/>
+  <rect x="1266" y="279" width="132" height="182" rx="5" fill="#fff"/>
+  <text x="1332" y="334" text-anchor="middle" font-size="13" font-weight="700" fill="#0011">Morango Farm</text>
+  <text x="1332" y="360" text-anchor="middle" font-size="10" fill="#0011">Temperatura · Umidade</text>
+  <text x="1332" y="382" text-anchor="middle" font-size="10" fill="#0011">Wi-Fi · IP</text>
+  <text x="1332" y="404" text-anchor="middle" font-size="10" fill="#0011">Mensagem Web</text>
+  <text x="1145" y="486" class="pin">VCC</text><text x="1145" y="518" class="pin">GND</text>
+  <text x="1145" y="550" class="pin">CS</text><text x="1145" y="582" class="pin">SCL / SCK</text>
+  <text x="1145" y="614" class="pin">DC</text><text x="1145" y="646" class="pin">RES / RST</text><text x="1145" y="678" class="pin">SDA / MOSI</text>
+  <text x="1255" y="486" class="body">3V3</text><text x="1255" y="518" class="body">GND</text>
+  <text x="1255" y="550" class="body">GPIO 5</text><text x="1255" y="582" class="body">GPIO 18</text>
+  <text x="1255" y="614" class="body">GPIO 21</text><text x="1255" y="646" class="body">GPIO 22</text><text x="1255" y="678" class="body">GPIO 23</text>
+  <circle cx="1120" cy="480" r="7" fill="#e44343"/><circle cx="1120" cy="512" r="7" fill="#293541"/>
+  <circle cx="1120" cy="544" r="7" fill="#f28c28"/><circle cx="1120" cy="576" r="7" fill="#9959bd"/>
+  <circle cx="1120" cy="608" r="7" fill="#3878d4"/><circle cx="1120" cy="640" r="7" fill="#16a6b5"/><circle cx="1120" cy="672" r="7" fill="#17a45b"/>
+
+  <!-- Componentes planejados: aparecem separados para não sugerir uma ligação ainda inexistente. -->
+  <rect x="50" y="815" width="1500" height="165" rx="18" fill="#fff" stroke="#d3e0e9" stroke-width="2"/>
+  <text x="800" y="846" text-anchor="middle" class="head">Componentes previstos — sem pinos ou ligações definidos</text>
+
+  <rect x="70" y="862" width="350" height="100" class="planned"/>
+  <!-- Sensor resistivo: módulo e duas sondas -->
+  <rect x="91" y="884" width="48" height="48" rx="6" fill="#e4edf2" stroke="#738895" stroke-width="2"/>
+  <circle cx="115" cy="908" r="9" fill="#6b8795"/><path d="M100 932 v17 M130 932 v17 M100 946 h8 M122 946 h8" stroke="#718391" stroke-width="3"/>
+  <text x="155" y="902" class="plannedText">Sensor resistivo</text>
+  <text x="155" y="925" class="small">Umidade do solo (%)</text>
+  <text x="155" y="946" class="plannedNote">Previsto · sem pinos definidos</text>
+
+  <rect x="440" y="862" width="350" height="100" class="planned"/>
+  <!-- Ventilador -->
+  <circle cx="485" cy="908" r="29" fill="none" stroke="#738895" stroke-width="3"/>
+  <path d="M485 906 C478 899 480 884 488 882 C494 889 491 899 485 906 Z M487 908 C495 901 509 904 511 912 C504 918 493 914 487 908 Z M483 910 C485 920 475 930 467 926 C465 917 474 911 483 910 Z" fill="#36a178"/>
+  <circle cx="485" cy="908" r="4" fill="#167652"/>
+  <text x="530" y="902" class="plannedText">Ventilador</text>
+  <text x="530" y="925" class="small">Acionamento futuro</text>
+  <text x="530" y="946" class="plannedNote">Previsto · sem pinos definidos</text>
+
+  <rect x="810" y="862" width="350" height="100" class="planned"/>
+  <!-- Bomba d'água -->
+  <rect x="834" y="891" width="50" height="38" rx="7" fill="#e4edf2" stroke="#738895" stroke-width="3"/>
+  <path d="M884 900 h13 v-12 M842 934 h35" fill="none" stroke="#738895" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="858" cy="910" r="11" fill="none" stroke="#36a178" stroke-width="3"/>
+  <path d="M858 904 v12 M852 910 h12" stroke="#36a178" stroke-width="2"/>
+  <text x="910" y="902" class="plannedText">Bomba d'água</text>
+  <text x="910" y="925" class="small">Acionamento futuro</text>
+  <text x="910" y="946" class="plannedNote">Prevista · sem pinos definidos</text>
+
+  <rect x="1180" y="862" width="350" height="100" class="planned"/>
+  <!-- Aquecedor com chama -->
+  <path d="M1233 930 C1219 918 1231 906 1237 896 C1238 906 1249 907 1248 918 C1258 908 1257 897 1253 889 C1275 909 1271 931 1253 940 C1242 945 1234 938 1233 930 Z" fill="#e58b32"/>
+  <path d="M1244 930 C1241 924 1247 920 1250 915 C1258 925 1255 934 1249 936 C1246 936 1244 933 1244 930 Z" fill="#ffd166"/>
+  <text x="1290" y="902" class="plannedText">Aquecedor</text>
+  <text x="1290" y="925" class="small">Acionamento futuro</text>
+  <text x="1290" y="946" class="plannedNote">Previsto · sem pinos definidos</text>
 
   <!-- Legenda e observações elétricas -->
-  <rect x="50" y="830" width="1500" height="112" rx="18" fill="#fff" stroke="#d3e0e9" stroke-width="2"/>
-  <text x="80" y="870" class="body" font-weight="700">Legenda:</text>
-  <path class="wire power" d="M180 864 H225"/><text x="238" y="870" class="small">3V3</text>
-  <path class="wire ground" d="M310 864 H355"/><text x="368" y="870" class="small">GND</text>
-  <path class="wire dht" d="M445 864 H490"/><text x="503" y="870" class="small">DHT DATA</text>
-  <path class="wire cs" d="M630 864 H675"/><text x="688" y="870" class="small">CS</text>
-  <path class="wire sck" d="M745 864 H790"/><text x="803" y="870" class="small">SCK</text>
-  <path class="wire dc" d="M870 864 H915"/><text x="928" y="870" class="small">DC</text>
-  <path class="wire rst" d="M990 864 H1035"/><text x="1048" y="870" class="small">RESET</text>
-  <path class="wire mosi" d="M1145 864 H1190"/><text x="1203" y="870" class="small">MOSI</text>
-  <text x="80" y="912" class="small">MISO não é usado. Una todos os GNDs. Alimente os módulos e o backlight conforme a especificação de cada placa; GPIOs do ESP32 usam lógica de 3,3 V.</text>
+  <rect x="50" y="995" width="1500" height="145" rx="18" fill="#fff" stroke="#d3e0e9" stroke-width="2"/>
+  <text x="80" y="1035" class="body" font-weight="700">Legenda das ligações atuais:</text>
+  <path class="wire power" d="M330 1029 H375"/><text x="388" y="1035" class="small">3V3</text>
+  <path class="wire ground" d="M460 1029 H505"/><text x="518" y="1035" class="small">GND</text>
+  <path class="wire dht" d="M595 1029 H640"/><text x="653" y="1035" class="small">DHT DATA</text>
+  <path class="wire cs" d="M780 1029 H825"/><text x="838" y="1035" class="small">CS</text>
+  <path class="wire sck" d="M895 1029 H940"/><text x="953" y="1035" class="small">SCK</text>
+  <path class="wire dc" d="M1020 1029 H1065"/><text x="1078" y="1035" class="small">DC</text>
+  <path class="wire rst" d="M1130 1029 H1175"/><text x="1188" y="1035" class="small">RESET</text>
+  <path class="wire mosi" d="M1285 1029 H1330"/><text x="1343" y="1035" class="small">MOSI</text>
+  <text x="80" y="1080" class="small">MISO não é usado. Una todos os GNDs e alimente os módulos conforme a especificação de cada placa.</text>
+  <text x="80" y="1110" class="small">Os quatro componentes previstos estão ilustrados sem fios e sem números de pinos para deixar claro que ainda não foram integrados.</text>
 </svg>

@@ -4,12 +4,13 @@
 #include <Fonts/FreeSansBold12pt7b.h>
 
 namespace {
-  const uint16_t COR_FUNDO = ST77XX_WHITE;
-  const uint16_t COR_FUNDO_PAGINA = ST77XX_WHITE;
-  const uint16_t COR_CARTAO = ST77XX_WHITE;
-  const uint16_t COR_TILE = ST77XX_WHITE;
-  const uint16_t COR_ICONE_VERDE = 0x0400;        // verde #008000, sem tom limão
-  const uint16_t COR_TEXTO_AZUL = 0x0011;       // azul escuro RGB565
+  const uint16_t COR_FUNDO = 0x2104;              // grafite RGB565
+  const uint16_t COR_FUNDO_PAGINA = 0x2104;
+  const uint16_t COR_CARTAO = 0x2104;
+  const uint16_t COR_TILE = 0x2104;
+  const uint16_t COR_ICONE_VERDE = 0x07E0;        // verde claro RGB565
+  const uint16_t COR_ICONE_DESLIGADO = 0xBDF7;    // cinza claro para atuador desligado
+  const uint16_t COR_TEXTO_AZUL = ST77XX_WHITE;   // alto contraste no fundo escuro
 }
 
 DisplayManager::DisplayManager()
@@ -17,9 +18,9 @@ DisplayManager::DisplayManager()
 
 bool DisplayManager::begin() {
   SPI.begin(TFT_SCK, -1, TFT_MOSI, TFT_CS);   // sem MISO
-  _tft.init(240, 240);                        // controlador ST7789, 240x240
+  _tft.init(SCREEN_WIDTH, SCREEN_HEIGHT);     // ST7789, TFT SPI 240x320
   _tft.setSPISpeed(40000000);
-  _tft.setRotation(0);                        // texto em pé no display quadrado
+  _tft.setRotation(0);                        // retrato, texto em pé
   _tft.invertDisplay(false);                  // evita cores complementares no painel
   _tft.fillScreen(COR_FUNDO);
   return true;
@@ -45,28 +46,146 @@ void DisplayManager::drawStrawberry(int cx, int cy, int r) {
   }
 }
 
-void DisplayManager::drawThermometerIcon(int cx, int cy) {
-  _tft.drawRoundRect(cx - 3, cy - 9, 7, 17, 3, COR_ICONE_VERDE);
-  _tft.drawLine(cx, cy - 5, cx, cy + 6, COR_ICONE_VERDE);
-  _tft.fillCircle(cx, cy + 7, 4, COR_ICONE_VERDE);
+void DisplayManager::drawThermometerIcon(int cx, int cy, uint8_t frame) {
+  _tft.drawRoundRect(cx - 5, cy - 14, 11, 25, 5, COR_ICONE_VERDE);
+  _tft.fillCircle(cx, cy + 9, 6, COR_ICONE_VERDE);
+  _tft.drawLine(cx, cy - 9, cx, cy + 5, COR_ICONE_VERDE);
+
+  // O nível do mercúrio sobe e desce suavemente.
+  const int level = 4 + (frame <= 6 ? frame : 12 - frame);
+  _tft.fillRect(cx - 2, cy + 4 - level, 5, level, COR_ICONE_VERDE);
 }
 
-void DisplayManager::drawHumidityIcon(int cx, int cy) {
-  _tft.fillCircle(cx, cy + 3, 6, COR_ICONE_VERDE);
-  _tft.fillTriangle(cx, cy - 9, cx - 6, cy + 3, cx + 6, cy + 3, COR_ICONE_VERDE);
+void DisplayManager::drawHumidityIcon(int cx, int cy, uint8_t frame) {
+  _tft.fillCircle(cx, cy + 4, 9, COR_ICONE_VERDE);
+  _tft.fillTriangle(cx, cy - 15, cx - 9, cy + 4, cx + 9, cy + 4, COR_ICONE_VERDE);
+  // Reflexo branco deslocado dá a impressão de uma gota em movimento.
+  const int glintY = cy - 5 + (frame % 4);
+  _tft.drawLine(cx - 2, glintY, cx - 1, glintY - 2, ST77XX_WHITE);
+  _tft.drawPixel(cx - 1, glintY - 3, ST77XX_WHITE);
+}
+
+void DisplayManager::drawSoilResistorIcon(int cx, int cy) {
+  const uint16_t color = COR_ICONE_VERDE;
+  _tft.drawLine(cx - 16, cy, cx - 11, cy, color);
+  _tft.drawLine(cx - 11, cy, cx - 7, cy - 7, color);
+  _tft.drawLine(cx - 7, cy - 7, cx - 2, cy + 7, color);
+  _tft.drawLine(cx - 2, cy + 7, cx + 3, cy - 7, color);
+  _tft.drawLine(cx + 3, cy - 7, cx + 8, cy + 7, color);
+  _tft.drawLine(cx + 8, cy + 7, cx + 12, cy, color);
+  _tft.drawLine(cx + 12, cy, cx + 16, cy, color);
+}
+
+void DisplayManager::drawFanIcon(int cx, int cy, uint16_t color, uint8_t frame) {
+  // Três pás ocupam posições sucessivas para sugerir rotação contínua.
+  const int8_t dx[12] = { 0, 6, 10, 12, 10, 6, 0, -6, -10, -12, -10, -6 };
+  const int8_t dy[12] = { -12, -10, -6, 0, 6, 10, 12, 10, 6, 0, -6, -10 };
+  const uint8_t phase = frame % 12;
+  for (uint8_t blade = 0; blade < 3; ++blade) {
+    uint8_t point = (phase + blade * 4) % 12;
+    _tft.drawLine(cx, cy, cx + dx[point], cy + dy[point], color);
+    _tft.drawLine(cx + 1, cy, cx + dx[point], cy + dy[point], color);
+  }
+  _tft.fillCircle(cx, cy, 3, color);
+}
+
+void DisplayManager::drawPumpIcon(int cx, int cy, uint16_t color, uint8_t frame) {
+  // Carcaça ampliada e rotor interno animado.
+  _tft.drawRoundRect(cx - 11, cy - 7, 17, 16, 3, color);
+  _tft.drawLine(cx + 6, cy - 3, cx + 12, cy - 3, color);
+  _tft.drawLine(cx + 12, cy - 3, cx + 12, cy - 10, color);
+  _tft.drawLine(cx - 9, cy + 11, cx + 4, cy + 11, color);
+  _tft.drawCircle(cx - 3, cy + 1, 5, color);
+  const int8_t dx[12] = { 0, 3, 4, 5, 4, 3, 0, -3, -4, -5, -4, -3 };
+  const int8_t dy[12] = { -5, -4, -3, 0, 3, 4, 5, 4, 3, 0, -3, -4 };
+  const uint8_t phase = frame % 12;
+  for (uint8_t blade = 0; blade < 3; ++blade) {
+    uint8_t point = (phase + blade * 4) % 12;
+    _tft.drawLine(cx - 3, cy + 1, cx - 3 + dx[point], cy + 1 + dy[point], color);
+  }
+  _tft.fillCircle(cx - 3, cy + 1, 2, color);
+}
+
+void DisplayManager::drawFlameIcon(int cx, int cy, uint16_t color, uint8_t frame) {
+  const int flicker = frame % 3;
+  _tft.fillTriangle(cx, cy - 15 - flicker, cx - 10, cy + 8, cx + 10, cy + 8, color);
+  _tft.fillCircle(cx, cy + 4, 9, color);
+  // Recorte interno e claro para dar forma de chama ao símbolo.
+  _tft.fillTriangle(cx, cy - 4 - flicker, cx - 4, cy + 6, cx + 4, cy + 6,
+                    COR_FUNDO_PAGINA);
+  _tft.fillCircle(cx, cy + 5, 4, COR_FUNDO_PAGINA);
+}
+
+void DisplayManager::drawIndicatorRow(const char* temperatureText, const char* humidityText,
+                                     bool fanOn, bool pumpOn, bool heaterOn,
+                                     uint8_t frame, bool drawValues) {
+  const int tempX = 40;
+  const int humidityX = 120;
+  const int soilX = 200;
+  const int fanX = 40;
+  const int pumpX = 120;
+  const int heaterX = 200;
+  const int sensorY = 60;
+  const int actuatorY = 132;
+  if (drawValues) {
+    _tft.fillRect(8, 42, SCREEN_WIDTH - 16, 130, COR_FUNDO_PAGINA);
+  } else {
+    // Limpa apenas cada desenho animado, sem piscar os valores ou a tela toda.
+    _tft.fillRect(tempX - 10, sensorY - 19, 20, 38, COR_FUNDO_PAGINA);
+    _tft.fillRect(humidityX - 12, sensorY - 20, 24, 40, COR_FUNDO_PAGINA);
+    _tft.fillRect(soilX - 18, sensorY - 12, 36, 25, COR_FUNDO_PAGINA);
+    _tft.fillRect(fanX - 15, actuatorY - 17, 30, 35, COR_FUNDO_PAGINA);
+    _tft.fillRect(pumpX - 15, actuatorY - 18, 31, 37, COR_FUNDO_PAGINA);
+    _tft.fillRect(heaterX - 13, actuatorY - 19, 26, 37, COR_FUNDO_PAGINA);
+  }
+
+  drawThermometerIcon(tempX, sensorY, frame);
+  drawHumidityIcon(humidityX, sensorY, frame);
+  drawSoilResistorIcon(soilX, sensorY);
+  drawFanIcon(fanX, actuatorY, fanOn ? COR_ICONE_VERDE : COR_ICONE_DESLIGADO, frame);
+  drawPumpIcon(pumpX, actuatorY, pumpOn ? COR_ICONE_VERDE : COR_ICONE_DESLIGADO, frame);
+  drawFlameIcon(heaterX, actuatorY,
+                heaterOn ? COR_ICONE_VERDE : COR_ICONE_DESLIGADO, frame);
+
+  const char* tempValue = strstr(temperatureText, ": ");
+  tempValue = tempValue ? tempValue + 2 : "--.- C";
+  const char* humidityValue = strstr(humidityText, ": ");
+  humidityValue = humidityValue ? humidityValue + 2 : "--.- %";
+  const char* soilValue = "-- %";  // sem sensor/pino configurado ainda
+
+  _tft.setFont(&FreeSans9pt7b);
+  _tft.setTextSize(1);
+  _tft.setTextColor(COR_TEXTO_AZUL);
+  if (!drawValues) return;
+
+  auto centralizaTexto = [this](int centerX, int y, const char* text) {
+    int16_t bx, by;
+    uint16_t width, height;
+    _tft.getTextBounds(text, 0, 0, &bx, &by, &width, &height);
+    _tft.setCursor(centerX - (int)width / 2, y);
+    _tft.print(text);
+  };
+  centralizaTexto(tempX, 100, tempValue);
+  centralizaTexto(humidityX, 100, humidityValue);
+  centralizaTexto(soilX, 100, soilValue);
+  centralizaTexto(fanX, 168, fanOn ? "ON" : "OFF");
+  centralizaTexto(pumpX, 168, pumpOn ? "ON" : "OFF");
+  centralizaTexto(heaterX, 168, heaterOn ? "ON" : "OFF");
+  _tft.drawRoundRect(4, 39, SCREEN_WIDTH - 8, 137, 10, ST77XX_WHITE);
+  _tft.setFont(nullptr);
 }
 
 void DisplayManager::drawWifiIcon(int cx, int cy) {
   const uint16_t color = COR_ICONE_VERDE;
-  _tft.drawLine(cx - 7, cy, cx - 5, cy - 2, color);
-  _tft.drawLine(cx - 5, cy - 2, cx, cy - 5, color);
-  _tft.drawLine(cx, cy - 5, cx + 5, cy - 2, color);
-  _tft.drawLine(cx + 5, cy - 2, cx + 7, cy, color);
-  _tft.drawLine(cx - 4, cy + 2, cx - 2, cy, color);
-  _tft.drawLine(cx - 2, cy, cx, cy - 1, color);
-  _tft.drawLine(cx, cy - 1, cx + 2, cy, color);
-  _tft.drawLine(cx + 2, cy, cx + 4, cy + 2, color);
-  _tft.fillCircle(cx, cy + 5, 1, color);
+  _tft.drawLine(cx - 10, cy, cx - 7, cy - 3, color);
+  _tft.drawLine(cx - 7, cy - 3, cx, cy - 7, color);
+  _tft.drawLine(cx, cy - 7, cx + 7, cy - 3, color);
+  _tft.drawLine(cx + 7, cy - 3, cx + 10, cy, color);
+  _tft.drawLine(cx - 6, cy + 4, cx - 4, cy + 2, color);
+  _tft.drawLine(cx - 4, cy + 2, cx, cy, color);
+  _tft.drawLine(cx, cy, cx + 4, cy + 2, color);
+  _tft.drawLine(cx + 4, cy + 2, cx + 6, cy + 4, color);
+  _tft.fillCircle(cx, cy + 8, 2, color);
 }
 
 void DisplayManager::drawApiStatusIcon(int statusCode) {
@@ -106,16 +225,16 @@ void DisplayManager::playBootAnimation() {
   _tft.setTextColor(COR_TEXTO_AZUL);
   const char* versao = "V 1.0.0";
   _tft.getTextBounds(versao, 0, 0, &x1, &y1, &largura, &altura);
-  _tft.setCursor((SCREEN_WIDTH - largura) / 2, 207);
+  _tft.setCursor((SCREEN_WIDTH - largura) / 2, 282);
   _tft.print(versao);
   const char* inventor = "Giovani L Vitor";
   _tft.getTextBounds(inventor, 0, 0, &x1, &y1, &largura, &altura);
-  _tft.setCursor((SCREEN_WIDTH - largura) / 2, 228);
+  _tft.setCursor((SCREEN_WIDTH - largura) / 2, 303);
   _tft.print(inventor);
 
   auto desenhaCrescimento = [this](unsigned long elapsed) {
-    const int soloY = 174;
-    _tft.fillRect(72, 55, 96, 123, COR_CARTAO);
+    const int soloY = 226;
+    _tft.fillRect(72, 80, 96, 148, COR_CARTAO);
     _tft.drawLine(92, soloY, 148, soloY, 0x8200);
 
     if (elapsed < 800) {
@@ -155,98 +274,76 @@ void DisplayManager::playBootAnimation() {
 
 void DisplayManager::updateStandbyScreen(const char* temperatureText, const char* humidityText,
                                          const String& ip, const char* wifiSsid,
-                                         const String& webMessage, int apiStatus) {
+                                         const String& webMessage, int apiStatus,
+                                         bool fanOn, bool pumpOn, bool heaterOn) {
+  const unsigned long now = millis();
   bool changed = !_inStandby || _standbyTemperature != temperatureText ||
                  _standbyHumidity != humidityText || _standbyIp != ip ||
                  _standbySsid != wifiSsid || _standbyWebMessage != webMessage ||
-                 _standbyApiStatus != apiStatus;
-  if (!changed) return;
+                 _standbyApiStatus != apiStatus || _standbyFanOn != fanOn ||
+                 _standbyPumpOn != pumpOn || _standbyHeaterOn != heaterOn;
+  const bool animationDue = now - _lastAnimationMs >= 120;
+  if (!changed && !animationDue) return;
 
-  _standbyTemperature = temperatureText;
-  _standbyHumidity = humidityText;
-  _standbyIp = ip;
-  _standbySsid = wifiSsid;
-  _standbyWebMessage = webMessage;
-  _standbyApiStatus = apiStatus;
+  if (changed) {
+    _standbyTemperature = temperatureText;
+    _standbyHumidity = humidityText;
+    _standbyIp = ip;
+    _standbySsid = wifiSsid;
+    _standbyWebMessage = webMessage;
+    _standbyApiStatus = apiStatus;
+    _standbyFanOn = fanOn;
+    _standbyPumpOn = pumpOn;
+    _standbyHeaterOn = heaterOn;
 
-  _tft.fillScreen(COR_FUNDO_PAGINA);
-  _inStandby = true;
+    _tft.fillScreen(COR_FUNDO_PAGINA);
+    _inStandby = true;
 
-  drawStrawberry(22, 20, 8);
-  _tft.setFont(&FreeSans9pt7b);
-  _tft.setTextSize(1);
-  _tft.setTextColor(COR_TEXTO_AZUL);
-  _tft.setCursor(42, 24);
-  _tft.print(NOME_PROJETO);
-  drawApiStatusIcon(apiStatus);
+    drawStrawberry(22, 20, 8);
+    _tft.setFont(&FreeSans9pt7b);
+    _tft.setTextSize(1);
+    _tft.setTextColor(COR_TEXTO_AZUL);
+    _tft.setCursor(42, 24);
+    _tft.print(NOME_PROJETO);
+    drawApiStatusIcon(apiStatus);
 
-  const int tileY = 40;
-  const int tileW = 102;
-  const int tileH = 58;
-  const int tempTileX = 12;
-  const int humidityTileX = 126;
-  _tft.fillRoundRect(tempTileX, tileY, tileW, tileH, 12, COR_TILE);
-  _tft.fillRoundRect(humidityTileX, tileY, tileW, tileH, 12, COR_TILE);
+    // Nome do Wi-Fi e IP centralizados na mesma linha.
+    const int networkX = 4;
+    const int networkY = 181;
+    const int networkW = SCREEN_WIDTH - 8;
+    _tft.fillRoundRect(networkX, networkY, networkW, 44, 10, COR_TILE);
+    _tft.drawRoundRect(networkX, networkY, networkW, 44, 10, ST77XX_WHITE);
+    _tft.setFont(nullptr);
+    _tft.setTextSize(1);
+    _tft.setTextColor(COR_TEXTO_AZUL);
+    String networkText = String(wifiSsid) + " (" + ip + ")";
+    int16_t networkTextX, networkTextY;
+    uint16_t networkTextWidth, networkTextHeight;
+    _tft.getTextBounds(networkText.c_str(), 0, 0, &networkTextX, &networkTextY,
+                       &networkTextWidth, &networkTextHeight);
+    const int wifiSlotWidth = 26;
+    const int networkGroupWidth = wifiSlotWidth + networkTextWidth;
+    const int networkGroupX = networkX + (networkW - networkGroupWidth) / 2;
+    const int wifiCenterY = networkY + 22;
+    drawWifiIcon(networkGroupX + 12, wifiCenterY);
+    const int networkTextTop = networkY + (44 - (int)networkTextHeight) / 2;
+    _tft.setCursor(networkGroupX + wifiSlotWidth, networkTextTop - networkTextY);
+    _tft.print(networkText);
 
-  const char* tempValue = strstr(temperatureText, ": ");
-  tempValue = tempValue ? tempValue + 2 : "--.- C";
-  const char* humidityValue = strstr(humidityText, ": ");
-  humidityValue = humidityValue ? humidityValue + 2 : "--.- %";
-
-  _tft.setFont(&FreeSans9pt7b);
-  _tft.setTextColor(COR_TEXTO_AZUL);
-  int16_t boundsX, boundsY;
-  uint16_t boundsW, boundsH;
-  _tft.getTextBounds(tempValue, 0, 0, &boundsX, &boundsY, &boundsW, &boundsH);
-  int tempGroupX = tempTileX + (tileW - (18 + (int)boundsW)) / 2;
-  drawThermometerIcon(tempGroupX + 5, 68);
-  int tempX = tempGroupX + 18;
-  _tft.setCursor(tempX, 73);
-  _tft.print(tempValue);
-  const char* grau = strstr(tempValue, " C");
-  if (grau) {
-    String prefix(tempValue);
-    prefix.remove((unsigned int)(grau - tempValue));
-    int16_t prefixX, prefixY;
-    uint16_t prefixW, prefixH;
-    _tft.getTextBounds(prefix.c_str(), 0, 0, &prefixX, &prefixY, &prefixW, &prefixH);
-    _tft.drawCircle(tempX + prefixW + 2, 67, 1, COR_TEXTO_AZUL);
+    _tft.fillRoundRect(4, 231, SCREEN_WIDTH - 8, 77, 10, COR_FUNDO_PAGINA);
+    _tft.drawRoundRect(4, 231, SCREEN_WIDTH - 8, 77, 10, ST77XX_WHITE);
+    _tft.setTextColor(COR_TEXTO_AZUL);
+    _tft.setCursor(12, 250);
+    _tft.setTextWrap(true);
+    _tft.print(webMessage);
+    _tft.setTextWrap(false);
+    _tft.setFont(nullptr);
   }
 
-  _tft.getTextBounds(humidityValue, 0, 0, &boundsX, &boundsY, &boundsW, &boundsH);
-  int humidityGroupX = humidityTileX + (tileW - (18 + (int)boundsW)) / 2;
-  drawHumidityIcon(humidityGroupX + 6, 68);
-  int humidityX = humidityGroupX + 18;
-  _tft.setCursor(humidityX, 73);
-  _tft.print(humidityValue);
-
-  // Nome do Wi-Fi e IP centralizados na mesma linha.
-  const int networkX = 12;
-  const int networkY = 105;
-  const int networkW = SCREEN_WIDTH - 24;
-  _tft.fillRoundRect(networkX, networkY, networkW, 38, 10, COR_TILE);
-  _tft.setFont(nullptr);
-  _tft.setTextSize(1);
-  _tft.setTextColor(COR_TEXTO_AZUL);
-  String networkText = String(wifiSsid) + " (" + ip + ")";
-  int16_t networkTextX, networkTextY;
-  uint16_t networkTextWidth, networkTextHeight;
-  _tft.getTextBounds(networkText.c_str(), 0, 0, &networkTextX, &networkTextY,
-                     &networkTextWidth, &networkTextHeight);
-  const int networkGroupWidth = 18 + networkTextWidth;
-  const int networkGroupX = networkX + (networkW - networkGroupWidth) / 2;
-  drawWifiIcon(networkGroupX + 7, networkY + 19);
-  _tft.setCursor(networkGroupX + 18, networkY + 23);
-  _tft.print(networkText);
-
-  _tft.fillRoundRect(12, 153, SCREEN_WIDTH - 24, 76, 10, COR_TILE);
-  _tft.setTextColor(COR_TEXTO_AZUL);
-  _tft.setCursor(20, 169);
-  _tft.print("Mensagem Web:");
-  _tft.setTextColor(COR_TEXTO_AZUL);
-  _tft.setCursor(20, 184);
-  _tft.setTextWrap(true);
-  _tft.print(webMessage);
-  _tft.setTextWrap(false);
-  _tft.setFont(nullptr);
+  if (animationDue) {
+    _animationFrame = (_animationFrame + 1) % 12;
+    _lastAnimationMs = now;
+  }
+  drawIndicatorRow(temperatureText, humidityText, fanOn, pumpOn, heaterOn,
+                   _animationFrame, changed);
 }

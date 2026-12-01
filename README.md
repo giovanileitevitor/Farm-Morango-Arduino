@@ -5,13 +5,13 @@ Firmware para monitorar temperatura e umidade com um sensor DHT11, exibir os dad
 ## Hardware e dispositivos
 
 - **Controlador:** placa ESP32 Dev Module (`esp32dev`, framework Arduino).
-- **Display:** TFT SPI quadrado de 240 × 240 pixels, controlador ST7789.
+- **Display:** TFT SPI retrato de 240 × 320 pixels, controlador ST7789 (GMT024-10).
 - **Sensor:** DHT11 para temperatura e umidade.
 - **Indicador de conexão:** LED ligado ao GPIO 2 (normalmente o LED integrado à placa ESP32).
 - **Rede:** Wi-Fi em modo estação; SSID e senha vêm de `src/secrets.h`.
 - **Backend:** tabela `TB_FARM` no Supabase.
 
-Não há bomba, válvula, relé ou ventilador configurado como saída neste firmware. Os campos `water_on` e `wind_on` são enviados como `false`.
+As flags lógicas do ventilador e da bomba podem ser alteradas pelo formulário HTTP com os comandos descritos abaixo. Ainda não há bomba, válvula, relé ou ventilador configurado como saída física; portanto, `ON`/`OFF` atualiza o display e os campos `water_on` e `wind_on` enviados ao Supabase, mas não aciona um dispositivo elétrico.
 
 ## Pinagem
 
@@ -32,7 +32,7 @@ O DHT11 pode ser um módulo de 3 pinos (VCC, DATA, GND) ou o sensor sem placa. N
 
 ### Barramento SPI do display
 
-O `SPI.begin()` configura `SCK=GPIO 18`, `MOSI=GPIO 23`, `MISO=-1` e `CS=GPIO 5`. O objeto do display recebe `CS=5`, `DC=21` e `RST=22`. A inicialização usa `Adafruit_ST7789`, resolução 240 × 240 e rotação 0.
+O `SPI.begin()` configura `SCK=GPIO 18`, `MOSI=GPIO 23`, `MISO=-1` e `CS=GPIO 5`. O objeto do display recebe `CS=5`, `DC=21` e `RST=22`. A inicialização usa `Adafruit_ST7789`, resolução 240 × 320 e rotação 0.
 
 ## Telas
 
@@ -48,20 +48,24 @@ Prévia ilustrativa baseada no layout atual do firmware; os valores de sensor, r
 
 ### Tela principal no TFT
 
-É a tela de operação contínua, em fundo branco. Exibe:
+É a tela de operação contínua, em fundo grafite escuro com textos brancos e ícones verde claro. Exibe:
 
 - título Morango Farm com um ícone de morango;
 - indicador do estado do envio ao Supabase no canto superior direito;
 - temperatura com ícone de termômetro;
 - umidade com ícone de gota;
+- umidade do solo com ícone de resistor (exibe `-- %` até um sensor ser integrado);
+- ventilador, bomba d'água e aquecedor, com estados `ON`/`OFF`;
 - ícone de Wi-Fi, SSID e IP na mesma linha;
-- campo **Mensagem Web**, atualizado pelo formulário HTTP.
+- caixa de borda branca com somente a mensagem recebida pelo formulário HTTP.
 
-Os ícones de medição e rede usam verde; o morango é vermelho e o texto é azul. A antiga barra gradiente não é desenhada.
+O sensor de umidade do solo e o aquecedor ainda são apenas indicadores visuais: nenhum pino de entrada ou saída foi atribuído a eles. O aquecedor inicia em `OFF`.
+
+Os ícones de medição e rede usam verde claro; o morango é vermelho e o texto é branco. A antiga barra gradiente não é desenhada.
 
 ### Página web local
 
-A página servida pelo próprio ESP32 apresenta os valores de temperatura e umidade, estado do sensor, formulário para enviar texto ao display e o texto atualmente exibido. O navegador atualiza as medidas a cada dois segundos.
+A página servida pelo próprio ESP32 apresenta os valores de temperatura e umidade, estado do sensor, status do ventilador e da bomba d'água, formulário para enviar texto ao display e o texto atualmente exibido. O navegador atualiza as medidas e os estados a cada dois segundos.
 
 ![Prévia da página do servidor web Morango Farm](eletronica/tela_servidor_web.svg)
 
@@ -76,10 +80,21 @@ O servidor usa a porta **80** e fica disponível no endereço IP local mostrado 
 | Método e rota | Uso |
 |---|---|
 | `GET /` | Página web de monitoramento e formulário de envio de mensagem. |
-| `POST /enviar` | Recebe o campo de formulário `texto`, remove espaços nas extremidades, limita o conteúdo a 100 caracteres, remove acentos para exibição no TFT e atualiza `Mensagem Web`. Após o envio, redireciona para `/`. |
-| `GET /dados` | API JSON usada pela página para obter dados do sensor. Responde com `t` (temperatura, uma casa decimal), `u` (umidade arredondada para inteiro) e `s` (estado). Valores `t` e `u` são `null` enquanto ainda não há leitura válida disponível. |
+| `POST /enviar` | Recebe o campo de formulário `texto`, remove espaços nas extremidades, limita o conteúdo a 100 caracteres, remove acentos para exibição no TFT e atualiza `Mensagem Web`. Também reconhece os comandos de atuador abaixo. Após o envio, redireciona para `/`. |
+| `GET /dados` | API JSON usada pela página para obter dados do sensor e estados dos atuadores. Responde com `t` (temperatura, uma casa decimal), `u` (umidade arredondada para inteiro), `s` (estado do sensor), `fan` (booleano do ventilador) e `water` (booleano da bomba). Valores `t` e `u` são `null` enquanto ainda não há leitura válida disponível. |
 
 Estados do sensor em `/dados`: `0` = aguardando leitura, `1` = leitura normal, `2` = falha persistente.
+
+Comandos reconhecidos no campo **Enviar texto para o display** (sem distinção entre maiúsculas e minúsculas):
+
+| Texto enviado | Flag atualizada |
+|---|---|
+| `FAN: ON` | Liga a flag lógica do ventilador (`wind_on`). |
+| `FAN: OFF` | Desliga a flag lógica do ventilador (`wind_on`). |
+| `WATER: ON` | Liga a flag lógica da bomba (`water_on`). |
+| `WATER: OFF` | Desliga a flag lógica da bomba (`water_on`). |
+
+Quando uma flag muda, o firmware agenda um envio imediato do estado atualizado ao Supabase, assim que houver leitura do sensor e conexão Wi-Fi. Os comandos também aparecem em **Mensagem Web** no TFT.
 
 ### Supabase REST API
 
@@ -127,12 +142,12 @@ O cliente HTTPS usa `WiFiClientSecure::setInsecure()`, portanto não valida o ce
 | `src/network/SupabaseClient.*` | Envio HTTPS/REST ao Supabase em uma tarefa FreeRTOS. |
 | `src/app/TextUtils.*` | Remoção de acentos e escape HTML. |
 | `src/app/StandbyManager.*` | Utilitário antigo de standby; não é instanciado pelo `main.cpp` atual. |
-| `eletronica/Diagrama_ESP32_DHT11_TFT.svg` | Diagrama consolidado das ligações do ESP32, DHT11 e TFT ST7789. |
+| `eletronica/Diagrama_ESP32_DHT11_TFT.svg` | Diagrama das ligações atuais do ESP32, DHT11 e TFT ST7789, com sensor resistivo de solo, ventilador, bomba d'água e aquecedor separados como componentes previstos, ainda sem pinos definidos. |
 | `eletronica/` (demais imagens) | Diagramas de referência antigos com Arduino Uno; não representam a pinagem atual do firmware ESP32. |
 
 ### Diagrama de ligação atual
 
-![Diagrama de ligação do ESP32 com DHT11 e TFT ST7789](eletronica/Diagrama_ESP32_DHT11_TFT.svg)
+![Diagrama das ligações atuais e dos componentes previstos do projeto Morango Farm](eletronica/Diagrama_ESP32_DHT11_TFT.svg)
 
 ## Compilar e gravar
 

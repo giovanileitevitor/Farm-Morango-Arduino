@@ -8,6 +8,8 @@ struct SensorView {
   bool hasValue = false;     // existe algum valor para mostrar?
   float temperature = 0;
   float humidity = 0;
+  bool fanOn = false;
+  bool waterOn = false;
 };
 
 class WebPortal {

@@ -25,4 +25,4 @@ constexpr int TFT_SCK  = 18;
 constexpr int TFT_MOSI = 23;
 
 constexpr int SCREEN_WIDTH = 240;
-constexpr int SCREEN_HEIGHT = 240;   // display quadrado 240x240
+constexpr int SCREEN_HEIGHT = 320;   // TFT SPI retrato 240x320
