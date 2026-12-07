@@ -1,7 +1,7 @@
 #pragma once
 #include <Arduino.h>
 
-constexpr int LED_PIN = 2;
+constexpr int LED_PIN = 2;  // D2 / GPIO 2: LED azul de status Wi-Fi
 // constexpr int SDA_PIN = 21;
 // constexpr int SCL_PIN = 22;
 // constexpr uint8_t OLED_ADDRESS = 0x3C;
@@ -12,6 +12,8 @@ constexpr int MAX_TEXTO = 100;
 constexpr unsigned long TEMPO_STANDBY = 30000UL;
 constexpr const char* NOME_PROJETO = "Morango Farm";
 constexpr int DHT_PIN = 4;                          // GPIO do DHT11 (ajuste conforme sua ligação)
+constexpr int FAN_RELAY_PIN = 19;                   // GPIO do relé do ventilador
+constexpr unsigned long FAN_CYCLE_INTERVAL = 10000UL; // 30 segundos ligado/desligado
 constexpr unsigned long INTERVALO_ENVIO = 300000UL; // 5 minutos
 constexpr float TEMP_PADRAO = 0.0f;       // valor enviado se o sensor falhar
 constexpr float UMID_PADRAO = 10.0f;

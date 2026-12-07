@@ -1,6 +1,8 @@
 #include <Arduino.h>
+#include <ArduinoOTA.h>
 #include "config.h"
 #include "secrets.h"
+#include "ota_secrets.h"
 #include "display/DisplayManager.h"
 #include "network/WifiManager.h"
 #include "network/WebPortal.h"
@@ -19,21 +21,55 @@ String mensagemWeb;
 unsigned long ultimoEnvio = 0;
 bool jaEnviou = false;
 
-// Flags lógicas dos atuadores; GPIOs/relés ainda não estão conectados.
+// Estado da saída física da FAN e flags dos demais atuadores ainda sem saída física.
 bool aguaLigada = false;
 bool ventoLigado = false;
 bool aquecedorLigado = false;
+bool cicloFanAtivo = false;
+unsigned long inicioFaseFan = 0;
 char standbyL2[32] = "";
 char standbyL3[32] = "";
 unsigned long ultimaAtualizacaoStandby = 0;
 unsigned long ultimaAtualizacaoPortal = 0;
 String standbyIp = "0.0.0.0";
+bool otaIniciado = false;
+
+void iniciarOta() {
+  ArduinoOTA.setHostname("morango-farm");
+  ArduinoOTA.setPort(3232);
+  ArduinoOTA.setPassword(OTA_PASSWORD);
+  ArduinoOTA.onStart([]() {
+    Serial.println("[OTA] Atualizacao iniciada");
+  });
+  ArduinoOTA.onEnd([]() {
+    Serial.println("[OTA] Atualizacao concluida; reiniciando");
+  });
+  ArduinoOTA.onError([](ota_error_t erro) {
+    Serial.printf("[OTA] Erro: %u\n", static_cast<unsigned int>(erro));
+  });
+  ArduinoOTA.begin();
+  otaIniciado = true;
+  Serial.printf("[OTA] Pronto em %s.local (%s), porta 3232\n",
+                ArduinoOTA.getHostname().c_str(), WiFi.localIP().toString().c_str());
+}
 
 void enviaLeitura() {
   FarmReading r = { sensor.temperature(), sensor.humidity(), aguaLigada, ventoLigado };
   supabase.send(r);
   ultimoEnvio = millis();
   jaEnviou = true;
+}
+
+void atualizaCicloFan() {
+  if (!cicloFanAtivo) return;
+
+  const unsigned long agora = millis();
+  while (agora - inicioFaseFan >= FAN_CYCLE_INTERVAL) {
+    inicioFaseFan += FAN_CYCLE_INTERVAL;
+    ventoLigado = !ventoLigado;
+    digitalWrite(FAN_RELAY_PIN, ventoLigado ? HIGH : LOW);
+    jaEnviou = false;  // publica cada mudança de estado no próximo ciclo
+  }
 }
 
 void atualizaTextoStandby() {
@@ -50,6 +86,7 @@ void atualizaPortal() {
   SensorView v;
   v.fanOn = ventoLigado;
   v.waterOn = aguaLigada;
+  v.heaterOn = aquecedorLigado;
   if (sensor.isFailing()) {
     v.status = 2;
     v.hasValue = sensor.hasLastValid();          // mostra a última leitura real, se houver
@@ -69,6 +106,8 @@ void atualizaPortal() {
 void setup() {
   Serial.begin(115200);
   pinMode(LED_PIN, OUTPUT);
+  digitalWrite(FAN_RELAY_PIN, LOW);
+  pinMode(FAN_RELAY_PIN, OUTPUT);
 
   if (!display.begin()) {
     Serial.println("Falha ao iniciar o display SSD1306");
@@ -91,12 +130,20 @@ void setup() {
     comando.toUpperCase();
 
     bool estadoAlterado = false;
-    if (comando == "FAN: ON" && !ventoLigado) {
-      ventoLigado = true;
-      estadoAlterado = true;
-    } else if (comando == "FAN: OFF" && ventoLigado) {
+    if (comando == "FAN: ON") {
+      // Inicia ou reinicia o ciclo: 30 s ligado, depois alterna a cada 30 s.
+      cicloFanAtivo = true;
+      inicioFaseFan = millis();
+      if (!ventoLigado) {
+        ventoLigado = true;
+        digitalWrite(FAN_RELAY_PIN, HIGH);
+        estadoAlterado = true;
+      }
+    } else if (comando == "FAN: OFF") {
+      estadoAlterado = cicloFanAtivo || ventoLigado;
+      cicloFanAtivo = false;
       ventoLigado = false;
-      estadoAlterado = true;
+      digitalWrite(FAN_RELAY_PIN, LOW);
     } else if (comando == "WATER: ON" && !aguaLigada) {
       aguaLigada = true;
       estadoAlterado = true;
@@ -119,13 +166,24 @@ void setup() {
   standbyIp = WiFi.localIP().toString();
   display.updateStandbyScreen(standbyL2, standbyL3, standbyIp,
                               WIFI_SSID, mensagemWeb, supabase.lastStatus(),
+                              sensor.hasData() && !sensor.isFailing(), false,
                               ventoLigado, aguaLigada, aquecedorLigado);
   ultimaAtualizacaoStandby = millis();
 }
 
 void loop() {
-  portal.update();
   wifi.update();
+  atualizaCicloFan();
+
+  if (wifi.isConnected()) {
+    if (!otaIniciado) iniciarOta();
+    ArduinoOTA.handle();
+  } else if (otaIniciado) {
+    ArduinoOTA.end();
+    otaIniciado = false;
+  }
+
+  portal.update();
   sensor.update();
 
   if (millis() - ultimaAtualizacaoPortal >= 1000) {
@@ -146,5 +204,6 @@ void loop() {
   }
   display.updateStandbyScreen(standbyL2, standbyL3, standbyIp,
                               WIFI_SSID, mensagemWeb, supabase.lastStatus(),
+                              sensor.hasData() && !sensor.isFailing(), false,
                               ventoLigado, aguaLigada, aquecedorLigado);
 }

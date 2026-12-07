@@ -7,18 +7,19 @@ Firmware para monitorar temperatura e umidade com um sensor DHT11, exibir os dad
 - **Controlador:** placa ESP32 Dev Module (`esp32dev`, framework Arduino).
 - **Display:** TFT SPI retrato de 240 × 320 pixels, controlador ST7789 (GMT024-10).
 - **Sensor:** DHT11 para temperatura e umidade.
-- **Indicador de conexão:** LED ligado ao GPIO 2 (normalmente o LED integrado à placa ESP32).
+- **Indicador de conexão:** LED azul no D2/GPIO 2; pisca a cada 500 ms enquanto o ESP32 está conectado ao Wi-Fi e fica apagado quando desconectado.
 - **Rede:** Wi-Fi em modo estação; SSID e senha vêm de `src/secrets.h`.
 - **Backend:** tabela `TB_FARM` no Supabase.
 
-As flags lógicas do ventilador e da bomba podem ser alteradas pelo formulário HTTP com os comandos descritos abaixo. Ainda não há bomba, válvula, relé ou ventilador configurado como saída física; portanto, `ON`/`OFF` atualiza o display e os campos `water_on` e `wind_on` enviados ao Supabase, mas não aciona um dispositivo elétrico.
+O ventilador é comandado por um módulo relé no GPIO 19. A saída inicia em LOW. O comando `FAN: ON` inicia (ou reinicia) um ciclo não bloqueante de 30 segundos ligado e 30 segundos desligado, repetidamente. `FAN: OFF` interrompe o ciclo e coloca a saída em LOW. A bomba d'água ainda é apenas uma flag lógica, sem saída física atribuída.
 
 ## Pinagem
 
 | ESP32 | Dispositivo / pino | Direção e função |
 |---|---|---|
-| GPIO 2 | LED de status | Saída digital. Fica HIGH quando o Wi-Fi está conectado e LOW quando desconectado. Também pisca se a inicialização do display falhar. |
+| GPIO 2 (D2) | LED azul de status | Saída digital. Pisca a cada 500 ms enquanto o Wi-Fi está conectado e fica LOW/apagado quando desconectado. |
 | GPIO 4 | DHT11 DATA | Entrada/saída de dados usada pela biblioteca DHT. |
+| GPIO 19 | IN do módulo relé do ventilador | Saída digital; LOW na inicialização e no estado OFF, HIGH no estado ON. |
 | GPIO 5 | TFT CS | Saída SPI de seleção do display (Chip Select). |
 | GPIO 18 | TFT SCK / CLK | Saída de clock SPI. |
 | GPIO 21 | TFT DC / A0 | Saída de seleção entre comando e dados do display. Não há I²C ativo usando esse pino. |
@@ -61,7 +62,7 @@ Prévia ilustrativa baseada no layout atual do firmware; os valores de sensor, r
 
 O sensor de umidade do solo e o aquecedor ainda são apenas indicadores visuais: nenhum pino de entrada ou saída foi atribuído a eles. O aquecedor inicia em `OFF`.
 
-Os ícones de medição e rede usam verde claro; o morango é vermelho e o texto é branco. A antiga barra gradiente não é desenhada.
+Os ícones de temperatura e umidade ficam vermelhos e azuis quando há leitura válida do DHT11 e cinza quando o sinal falta; a resistência do solo fica cinza até um sensor ser conectado e então usa laranja. O ícone de rede usa verde, o morango é vermelho e o texto é branco. A antiga barra gradiente não é desenhada.
 
 ### Página web local
 
@@ -89,8 +90,8 @@ Comandos reconhecidos no campo **Enviar texto para o display** (sem distinção 
 
 | Texto enviado | Flag atualizada |
 |---|---|
-| `FAN: ON` | Liga a flag lógica do ventilador (`wind_on`). |
-| `FAN: OFF` | Desliga a flag lógica do ventilador (`wind_on`). |
+| `FAN: ON` | Inicia/reinicia o ciclo repetitivo do ventilador: GPIO 19 fica HIGH por 30 segundos e LOW por 30 segundos; atualiza `wind_on`. |
+| `FAN: OFF` | Interrompe o ciclo, desliga o ventilador e coloca GPIO 19 em LOW (`wind_on`). |
 | `WATER: ON` | Liga a flag lógica da bomba (`water_on`). |
 | `WATER: OFF` | Desliga a flag lógica da bomba (`water_on`). |
 
@@ -120,7 +121,8 @@ O primeiro envio ocorre quando o sensor já forneceu dados ou atingiu falha pers
 4. Lê o DHT11 a cada dois segundos e calcula uma média móvel de até três amostras válidas.
 5. Após três leituras inválidas consecutivas, marca o sensor como falho e descarta o buffer da média. A tela pode exibir a última leitura válida; para o envio à API, o código usa os valores padrão de temperatura `0.0` e umidade `10.0`.
 6. Atende requisições HTTP, atualiza os dados da página e tenta reconectar ao Wi-Fi quando necessário.
-7. Envia a leitura ao Supabase imediatamente quando os dados ficam disponíveis (ou após falha persistente) e a cada cinco minutos depois, enquanto houver conexão Wi-Fi.
+7. Inicia o serviço ArduinoOTA quando o Wi-Fi conecta e o atende continuamente; encerra o serviço na desconexão e o reabre após reconectar.
+8. Envia a leitura ao Supabase imediatamente quando os dados ficam disponíveis (ou após falha persistente) e a cada cinco minutos depois, enquanto houver conexão Wi-Fi.
 
 ## Configuração local e credenciais
 
@@ -160,3 +162,23 @@ pio device monitor --baud 115200
 ```
 
 Confira a porta serial selecionada pelo PlatformIO antes de gravar o firmware.
+
+### Atualizar por OTA pelo VS Code
+
+1. Edite `src/ota_secrets.h` e substitua `OTA_PASSWORD` por uma senha exclusiva. O arquivo local é ignorado pelo Git; `src/ota_secrets.h.example` serve de modelo.
+2. Grave esta versão inicial por USB com o ambiente `esp32dev`.
+3. No terminal integrado do VS Code, defina a variável com a mesma senha. No macOS/Linux:
+
+```sh
+export OTA_PASSWORD='sua-senha-OTA'
+```
+
+4. Se o VS Code já estava aberto, feche-o e abra-o pelo mesmo terminal para que a extensão PlatformIO receba a variável; ou execute a gravação diretamente no terminal.
+5. Confirme que computador e ESP32 estão na mesma rede. O host configurado é `morango-farm.local`; se mDNS não resolver, altere `upload_port` em `platformio.ini` para o IP mostrado no display.
+6. Selecione `esp32dev_ota` no PlatformIO e use **Upload**, ou execute:
+
+```sh
+pio run -e esp32dev_ota -t upload
+```
+
+O PlatformIO usa o protocolo `espota` na porta 3232 e autentica com `OTA_PASSWORD`. Mantenha a senha igual no arquivo local e na variável de ambiente. O ESP32 reinicia quando a gravação termina. A primeira gravação com suporte OTA precisa ser feita por USB.

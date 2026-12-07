@@ -12,6 +12,7 @@ public:
   void updateStandbyScreen(const char* temperatureText, const char* humidityText,
                            const String& ip, const char* wifiSsid,
                            const String& webMessage, int apiStatus,
+                           bool dhtAvailable, bool soilAvailable,
                            bool fanOn, bool pumpOn, bool heaterOn);
 
 private:
@@ -23,19 +24,20 @@ private:
   bool _standbyFanOn = false;
   bool _standbyPumpOn = false;
   bool _standbyHeaterOn = false;
-  uint8_t _animationFrame = 0;
-  unsigned long _lastAnimationMs = 0;
+  bool _standbyDhtAvailable = false;
+  bool _standbySoilAvailable = false;
 
   void drawStrawberry(int cx, int cy, int r);
-  void drawThermometerIcon(int cx, int cy, uint8_t frame);
-  void drawHumidityIcon(int cx, int cy, uint8_t frame);
-  void drawSoilResistorIcon(int cx, int cy);
-  void drawFanIcon(int cx, int cy, uint16_t color, uint8_t frame);
-  void drawPumpIcon(int cx, int cy, uint16_t color, uint8_t frame);
-  void drawFlameIcon(int cx, int cy, uint16_t color, uint8_t frame);
+  void drawThermometerIcon(int cx, int cy, uint16_t color);
+  void drawHumidityIcon(int cx, int cy, uint16_t color);
+  void drawSoilResistorIcon(int cx, int cy, uint16_t color);
+  void drawFanIcon(int cx, int cy, uint16_t color);
+  void drawPumpIcon(int cx, int cy, uint16_t color);
+  void drawFlameIcon(int cx, int cy, uint16_t color);
   void drawIndicatorRow(const char* temperatureText, const char* humidityText,
+                        bool dhtAvailable, bool soilAvailable,
                         bool fanOn, bool pumpOn, bool heaterOn,
-                        uint8_t frame, bool drawValues);
+                        bool drawValues);
   void drawWifiIcon(int cx, int cy);
   void drawApiStatusIcon(int statusCode);
 };

@@ -9,6 +9,11 @@ namespace {
   const uint16_t COR_CARTAO = 0x2104;
   const uint16_t COR_TILE = 0x2104;
   const uint16_t COR_ICONE_VERDE = 0x07E0;        // verde claro RGB565
+  const uint16_t COR_TEMP_VERMELHO = 0xF800;
+  const uint16_t COR_UMIDADE_AZUL = 0x001F;
+  const uint16_t COR_SOLO_LARANJA = 0xFD20;
+  const uint16_t COR_VENTILADOR_ROXO = 0x8010;
+  const uint16_t COR_BOMBA_AZUL = 0x001F;
   const uint16_t COR_ICONE_DESLIGADO = 0xBDF7;    // cinza claro para atuador desligado
   const uint16_t COR_TEXTO_AZUL = ST77XX_WHITE;   // alto contraste no fundo escuro
 }
@@ -46,27 +51,22 @@ void DisplayManager::drawStrawberry(int cx, int cy, int r) {
   }
 }
 
-void DisplayManager::drawThermometerIcon(int cx, int cy, uint8_t frame) {
-  _tft.drawRoundRect(cx - 5, cy - 14, 11, 25, 5, COR_ICONE_VERDE);
-  _tft.fillCircle(cx, cy + 9, 6, COR_ICONE_VERDE);
-  _tft.drawLine(cx, cy - 9, cx, cy + 5, COR_ICONE_VERDE);
+void DisplayManager::drawThermometerIcon(int cx, int cy, uint16_t color) {
+  _tft.drawRoundRect(cx - 5, cy - 14, 11, 25, 5, color);
+  _tft.fillCircle(cx, cy + 9, 6, color);
+  _tft.drawLine(cx, cy - 9, cx, cy + 5, color);
 
-  // O nível do mercúrio sobe e desce suavemente.
-  const int level = 4 + (frame <= 6 ? frame : 12 - frame);
-  _tft.fillRect(cx - 2, cy + 4 - level, 5, level, COR_ICONE_VERDE);
+  _tft.fillRect(cx - 2, cy - 1, 5, 10, color);
 }
 
-void DisplayManager::drawHumidityIcon(int cx, int cy, uint8_t frame) {
-  _tft.fillCircle(cx, cy + 4, 9, COR_ICONE_VERDE);
-  _tft.fillTriangle(cx, cy - 15, cx - 9, cy + 4, cx + 9, cy + 4, COR_ICONE_VERDE);
-  // Reflexo branco deslocado dá a impressão de uma gota em movimento.
-  const int glintY = cy - 5 + (frame % 4);
-  _tft.drawLine(cx - 2, glintY, cx - 1, glintY - 2, ST77XX_WHITE);
-  _tft.drawPixel(cx - 1, glintY - 3, ST77XX_WHITE);
+void DisplayManager::drawHumidityIcon(int cx, int cy, uint16_t color) {
+  _tft.fillCircle(cx, cy + 4, 9, color);
+  _tft.fillTriangle(cx, cy - 15, cx - 9, cy + 4, cx + 9, cy + 4, color);
+  _tft.drawLine(cx - 2, cy - 5, cx - 1, cy - 7, COR_FUNDO_PAGINA);
+  _tft.drawPixel(cx - 1, cy - 8, COR_FUNDO_PAGINA);
 }
 
-void DisplayManager::drawSoilResistorIcon(int cx, int cy) {
-  const uint16_t color = COR_ICONE_VERDE;
+void DisplayManager::drawSoilResistorIcon(int cx, int cy, uint16_t color) {
   _tft.drawLine(cx - 16, cy, cx - 11, cy, color);
   _tft.drawLine(cx - 11, cy, cx - 7, cy - 7, color);
   _tft.drawLine(cx - 7, cy - 7, cx - 2, cy + 7, color);
@@ -76,49 +76,38 @@ void DisplayManager::drawSoilResistorIcon(int cx, int cy) {
   _tft.drawLine(cx + 12, cy, cx + 16, cy, color);
 }
 
-void DisplayManager::drawFanIcon(int cx, int cy, uint16_t color, uint8_t frame) {
-  // Três pás ocupam posições sucessivas para sugerir rotação contínua.
-  const int8_t dx[12] = { 0, 6, 10, 12, 10, 6, 0, -6, -10, -12, -10, -6 };
-  const int8_t dy[12] = { -12, -10, -6, 0, 6, 10, 12, 10, 6, 0, -6, -10 };
-  const uint8_t phase = frame % 12;
-  for (uint8_t blade = 0; blade < 3; ++blade) {
-    uint8_t point = (phase + blade * 4) % 12;
-    _tft.drawLine(cx, cy, cx + dx[point], cy + dy[point], color);
-    _tft.drawLine(cx + 1, cy, cx + dx[point], cy + dy[point], color);
-  }
+void DisplayManager::drawFanIcon(int cx, int cy, uint16_t color) {
+  _tft.drawLine(cx, cy, cx, cy - 12, color);
+  _tft.drawLine(cx, cy, cx + 10, cy + 6, color);
+  _tft.drawLine(cx, cy, cx - 10, cy + 6, color);
   _tft.fillCircle(cx, cy, 3, color);
 }
 
-void DisplayManager::drawPumpIcon(int cx, int cy, uint16_t color, uint8_t frame) {
-  // Carcaça ampliada e rotor interno animado.
+void DisplayManager::drawPumpIcon(int cx, int cy, uint16_t color) {
   _tft.drawRoundRect(cx - 11, cy - 7, 17, 16, 3, color);
   _tft.drawLine(cx + 6, cy - 3, cx + 12, cy - 3, color);
   _tft.drawLine(cx + 12, cy - 3, cx + 12, cy - 10, color);
   _tft.drawLine(cx - 9, cy + 11, cx + 4, cy + 11, color);
   _tft.drawCircle(cx - 3, cy + 1, 5, color);
-  const int8_t dx[12] = { 0, 3, 4, 5, 4, 3, 0, -3, -4, -5, -4, -3 };
-  const int8_t dy[12] = { -5, -4, -3, 0, 3, 4, 5, 4, 3, 0, -3, -4 };
-  const uint8_t phase = frame % 12;
-  for (uint8_t blade = 0; blade < 3; ++blade) {
-    uint8_t point = (phase + blade * 4) % 12;
-    _tft.drawLine(cx - 3, cy + 1, cx - 3 + dx[point], cy + 1 + dy[point], color);
-  }
+  _tft.drawLine(cx - 3, cy + 1, cx - 3, cy - 4, color);
+  _tft.drawLine(cx - 3, cy + 1, cx + 1, cy + 3, color);
+  _tft.drawLine(cx - 3, cy + 1, cx - 7, cy + 3, color);
   _tft.fillCircle(cx - 3, cy + 1, 2, color);
 }
 
-void DisplayManager::drawFlameIcon(int cx, int cy, uint16_t color, uint8_t frame) {
-  const int flicker = frame % 3;
-  _tft.fillTriangle(cx, cy - 15 - flicker, cx - 10, cy + 8, cx + 10, cy + 8, color);
+void DisplayManager::drawFlameIcon(int cx, int cy, uint16_t color) {
+  _tft.fillTriangle(cx, cy - 15, cx - 10, cy + 8, cx + 10, cy + 8, color);
   _tft.fillCircle(cx, cy + 4, 9, color);
   // Recorte interno e claro para dar forma de chama ao símbolo.
-  _tft.fillTriangle(cx, cy - 4 - flicker, cx - 4, cy + 6, cx + 4, cy + 6,
+  _tft.fillTriangle(cx, cy - 4, cx - 4, cy + 6, cx + 4, cy + 6,
                     COR_FUNDO_PAGINA);
   _tft.fillCircle(cx, cy + 5, 4, COR_FUNDO_PAGINA);
 }
 
 void DisplayManager::drawIndicatorRow(const char* temperatureText, const char* humidityText,
+                                     bool dhtAvailable, bool soilAvailable,
                                      bool fanOn, bool pumpOn, bool heaterOn,
-                                     uint8_t frame, bool drawValues) {
+                                     bool drawValues) {
   const int tempX = 40;
   const int humidityX = 120;
   const int soilX = 200;
@@ -129,23 +118,18 @@ void DisplayManager::drawIndicatorRow(const char* temperatureText, const char* h
   const int actuatorY = 132;
   if (drawValues) {
     _tft.fillRect(8, 42, SCREEN_WIDTH - 16, 130, COR_FUNDO_PAGINA);
-  } else {
-    // Limpa apenas cada desenho animado, sem piscar os valores ou a tela toda.
-    _tft.fillRect(tempX - 10, sensorY - 19, 20, 38, COR_FUNDO_PAGINA);
-    _tft.fillRect(humidityX - 12, sensorY - 20, 24, 40, COR_FUNDO_PAGINA);
-    _tft.fillRect(soilX - 18, sensorY - 12, 36, 25, COR_FUNDO_PAGINA);
-    _tft.fillRect(fanX - 15, actuatorY - 17, 30, 35, COR_FUNDO_PAGINA);
-    _tft.fillRect(pumpX - 15, actuatorY - 18, 31, 37, COR_FUNDO_PAGINA);
-    _tft.fillRect(heaterX - 13, actuatorY - 19, 26, 37, COR_FUNDO_PAGINA);
   }
 
-  drawThermometerIcon(tempX, sensorY, frame);
-  drawHumidityIcon(humidityX, sensorY, frame);
-  drawSoilResistorIcon(soilX, sensorY);
-  drawFanIcon(fanX, actuatorY, fanOn ? COR_ICONE_VERDE : COR_ICONE_DESLIGADO, frame);
-  drawPumpIcon(pumpX, actuatorY, pumpOn ? COR_ICONE_VERDE : COR_ICONE_DESLIGADO, frame);
+  const uint16_t temperatureColor = dhtAvailable ? COR_TEMP_VERMELHO : COR_ICONE_DESLIGADO;
+  const uint16_t humidityColor = dhtAvailable ? COR_UMIDADE_AZUL : COR_ICONE_DESLIGADO;
+  const uint16_t soilColor = soilAvailable ? COR_SOLO_LARANJA : COR_ICONE_DESLIGADO;
+  drawThermometerIcon(tempX, sensorY, temperatureColor);
+  drawHumidityIcon(humidityX, sensorY, humidityColor);
+  drawSoilResistorIcon(soilX, sensorY, soilColor);
+  drawFanIcon(fanX, actuatorY, fanOn ? COR_VENTILADOR_ROXO : COR_ICONE_DESLIGADO);
+  drawPumpIcon(pumpX, actuatorY, pumpOn ? COR_BOMBA_AZUL : COR_ICONE_DESLIGADO);
   drawFlameIcon(heaterX, actuatorY,
-                heaterOn ? COR_ICONE_VERDE : COR_ICONE_DESLIGADO, frame);
+                heaterOn ? COR_TEMP_VERMELHO : COR_ICONE_DESLIGADO);
 
   const char* tempValue = strstr(temperatureText, ": ");
   tempValue = tempValue ? tempValue + 2 : "--.- C";
@@ -193,6 +177,7 @@ void DisplayManager::drawApiStatusIcon(int statusCode) {
   const int cy = 14;
   uint16_t color = statusCode >= 200 && statusCode < 300 ? COR_ICONE_VERDE :
                    statusCode == 0 || statusCode == -3 ? COR_ICONE_VERDE : ST77XX_RED;
+  _tft.fillRect(cx - 8, cy - 8, 17, 17, COR_FUNDO_PAGINA);
   _tft.drawCircle(cx, cy, 7, color);
 
   if (statusCode >= 200 && statusCode < 300) {
@@ -275,27 +260,34 @@ void DisplayManager::playBootAnimation() {
 void DisplayManager::updateStandbyScreen(const char* temperatureText, const char* humidityText,
                                          const String& ip, const char* wifiSsid,
                                          const String& webMessage, int apiStatus,
+                                         bool dhtAvailable, bool soilAvailable,
                                          bool fanOn, bool pumpOn, bool heaterOn) {
-  const unsigned long now = millis();
-  bool changed = !_inStandby || _standbyTemperature != temperatureText ||
-                 _standbyHumidity != humidityText || _standbyIp != ip ||
-                 _standbySsid != wifiSsid || _standbyWebMessage != webMessage ||
-                 _standbyApiStatus != apiStatus || _standbyFanOn != fanOn ||
-                 _standbyPumpOn != pumpOn || _standbyHeaterOn != heaterOn;
-  const bool animationDue = now - _lastAnimationMs >= 120;
-  if (!changed && !animationDue) return;
+  const bool firstDraw = !_inStandby;
+  const bool layoutChanged = firstDraw || _standbyIp != ip ||
+                             _standbySsid != wifiSsid ||
+                             _standbyWebMessage != webMessage;
+  const bool indicatorsChanged = firstDraw || _standbyTemperature != temperatureText ||
+                                 _standbyHumidity != humidityText ||
+                                 _standbyDhtAvailable != dhtAvailable ||
+                                 _standbySoilAvailable != soilAvailable ||
+                                 _standbyFanOn != fanOn || _standbyPumpOn != pumpOn ||
+                                 _standbyHeaterOn != heaterOn;
+  const bool apiChanged = firstDraw || _standbyApiStatus != apiStatus;
+  if (!layoutChanged && !indicatorsChanged && !apiChanged) return;
 
-  if (changed) {
-    _standbyTemperature = temperatureText;
-    _standbyHumidity = humidityText;
-    _standbyIp = ip;
-    _standbySsid = wifiSsid;
-    _standbyWebMessage = webMessage;
-    _standbyApiStatus = apiStatus;
-    _standbyFanOn = fanOn;
-    _standbyPumpOn = pumpOn;
-    _standbyHeaterOn = heaterOn;
+  _standbyTemperature = temperatureText;
+  _standbyHumidity = humidityText;
+  _standbyIp = ip;
+  _standbySsid = wifiSsid;
+  _standbyWebMessage = webMessage;
+  _standbyApiStatus = apiStatus;
+  _standbyFanOn = fanOn;
+  _standbyPumpOn = pumpOn;
+  _standbyHeaterOn = heaterOn;
+  _standbyDhtAvailable = dhtAvailable;
+  _standbySoilAvailable = soilAvailable;
 
+  if (layoutChanged) {
     _tft.fillScreen(COR_FUNDO_PAGINA);
     _inStandby = true;
 
@@ -305,8 +297,6 @@ void DisplayManager::updateStandbyScreen(const char* temperatureText, const char
     _tft.setTextColor(COR_TEXTO_AZUL);
     _tft.setCursor(42, 24);
     _tft.print(NOME_PROJETO);
-    drawApiStatusIcon(apiStatus);
-
     // Nome do Wi-Fi e IP centralizados na mesma linha.
     const int networkX = 4;
     const int networkY = 181;
@@ -340,10 +330,9 @@ void DisplayManager::updateStandbyScreen(const char* temperatureText, const char
     _tft.setFont(nullptr);
   }
 
-  if (animationDue) {
-    _animationFrame = (_animationFrame + 1) % 12;
-    _lastAnimationMs = now;
+  if (apiChanged) drawApiStatusIcon(apiStatus);
+  if (indicatorsChanged) {
+    drawIndicatorRow(temperatureText, humidityText, dhtAvailable, soilAvailable,
+                     fanOn, pumpOn, heaterOn, true);
   }
-  drawIndicatorRow(temperatureText, humidityText, fanOn, pumpOn, heaterOn,
-                   _animationFrame, changed);
 }

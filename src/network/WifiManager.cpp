@@ -5,6 +5,8 @@ WifiManager::WifiManager(const char* ssid, const char* pass, int ledPin)
 
 void WifiManager::startConnect() {
   pinMode(_led, OUTPUT);
+  _ledState = false;
+  _lastLedToggle = millis();
   digitalWrite(_led, LOW);
 
   WiFi.mode(WIFI_STA);
@@ -24,16 +26,28 @@ bool WifiManager::connect(unsigned long timeoutMs) {
   Serial.println();
 
   _last = isConnected();
-  digitalWrite(_led, _last ? HIGH : LOW);
+  _ledState = false;
+  digitalWrite(_led, LOW);
+  _lastLedToggle = millis();
   return _last;
 }
 
 void WifiManager::update() {
-  if (millis() - _lastCheck < 3000) return;
-  _lastCheck = millis();
-
   bool agora = isConnected();
-  digitalWrite(_led, agora ? HIGH : LOW);
+  unsigned long now = millis();
+
+  // Pisca o LED azul em intervalos de 500 ms enquanto houver Wi-Fi.
+  if (agora && now - _lastLedToggle >= 500) {
+    _ledState = !_ledState;
+    digitalWrite(_led, _ledState ? HIGH : LOW);
+    _lastLedToggle = now;
+  } else if (!agora && _ledState) {
+    _ledState = false;
+    digitalWrite(_led, LOW);
+  }
+
+  if (now - _lastCheck < 3000) return;
+  _lastCheck = now;
 
   if (agora != _last) {
     _last = agora;

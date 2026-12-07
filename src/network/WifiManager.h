@@ -18,5 +18,7 @@ private:
   int _led;
   bool _last = false;
   unsigned long _lastCheck = 0;
+  unsigned long _lastLedToggle = 0;
+  bool _ledState = false;
   std::function<void(bool)> _onChange;
 };
