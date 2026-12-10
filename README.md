@@ -11,7 +11,7 @@ Firmware para monitorar temperatura e umidade com um sensor DHT11, exibir os dad
 - **Rede:** Wi-Fi em modo estação; SSID e senha vêm de `src/secrets.h`.
 - **Backend:** tabela `TB_FARM` no Supabase.
 
-O ventilador é comandado por um módulo relé no GPIO 19. A saída inicia em LOW. O comando `FAN: ON` inicia (ou reinicia) um ciclo não bloqueante de 30 segundos ligado e 30 segundos desligado, repetidamente. `FAN: OFF` interrompe o ciclo e coloca a saída em LOW. A bomba d'água ainda é apenas uma flag lógica, sem saída física atribuída.
+O ventilador, a bomba d'água e o aquecedor são comandados por módulos relé nos GPIOs 19, 25 e 26, respectivamente. Todas as saídas começam em LOW. O comando `FAN: ON` inicia ou reinicia o ciclo temporizado da FAN; `FAN: OFF` cancela o ciclo. `WATER: ON/OFF` controla a bomba e `HEATER: ON/OFF` controla o aquecedor. As saídas consideram módulos acionados em nível HIGH. Os GPIOs são ligados às entradas de sinal dos módulos relé, não diretamente às cargas.
 
 ## Pinagem
 
@@ -20,6 +20,8 @@ O ventilador é comandado por um módulo relé no GPIO 19. A saída inicia em LO
 | GPIO 2 (D2) | LED azul de status | Saída digital. Pisca a cada 500 ms enquanto o Wi-Fi está conectado e fica LOW/apagado quando desconectado. |
 | GPIO 4 | DHT11 DATA | Entrada/saída de dados usada pela biblioteca DHT. |
 | GPIO 19 | IN do módulo relé do ventilador | Saída digital; LOW na inicialização e no estado OFF, HIGH no estado ON. |
+| GPIO 25 | IN do módulo relé da bomba d'água | Saída digital; LOW na inicialização e no estado OFF, HIGH no estado ON. |
+| GPIO 26 | IN do módulo relé do aquecedor | Saída digital; LOW na inicialização e no estado OFF, HIGH no estado ON. |
 | GPIO 5 | TFT CS | Saída SPI de seleção do display (Chip Select). |
 | GPIO 18 | TFT SCK / CLK | Saída de clock SPI. |
 | GPIO 21 | TFT DC / A0 | Saída de seleção entre comando e dados do display. Não há I²C ativo usando esse pino. |
@@ -60,13 +62,13 @@ Prévia ilustrativa baseada no layout atual do firmware; os valores de sensor, r
 - ícone de Wi-Fi, SSID e IP na mesma linha;
 - caixa de borda branca com somente a mensagem recebida pelo formulário HTTP.
 
-O sensor de umidade do solo e o aquecedor ainda são apenas indicadores visuais: nenhum pino de entrada ou saída foi atribuído a eles. O aquecedor inicia em `OFF`.
+O sensor de umidade do solo ainda é apenas um indicador visual: não há pino de entrada atribuído. O aquecedor é acionado pelo relé no GPIO 26 e inicia em `OFF`.
 
 Os ícones de temperatura e umidade ficam vermelhos e azuis quando há leitura válida do DHT11 e cinza quando o sinal falta; a resistência do solo fica cinza até um sensor ser conectado e então usa laranja. O ícone de rede usa verde, o morango é vermelho e o texto é branco. A antiga barra gradiente não é desenhada.
 
 ### Página web local
 
-A página servida pelo próprio ESP32 apresenta os valores de temperatura e umidade, estado do sensor, status do ventilador e da bomba d'água, formulário para enviar texto ao display e o texto atualmente exibido. O navegador atualiza as medidas e os estados a cada dois segundos.
+A página servida pelo próprio ESP32 apresenta os valores dos sensores, o status dos três atuadores e três botões para ligar/desligar as saídas da FAN, da bomba e do aquecedor. Também inclui o formulário de mensagem para o display. O navegador atualiza as medidas e os estados a cada dois segundos.
 
 ![Prévia da página do servidor web Morango Farm](eletronica/tela_servidor_web.svg)
 
@@ -82,20 +84,23 @@ O servidor usa a porta **80** e fica disponível no endereço IP local mostrado 
 |---|---|
 | `GET /` | Página web de monitoramento e formulário de envio de mensagem. |
 | `POST /enviar` | Recebe o campo de formulário `texto`, remove espaços nas extremidades, limita o conteúdo a 100 caracteres, remove acentos para exibição no TFT e atualiza `Mensagem Web`. Também reconhece os comandos de atuador abaixo. Após o envio, redireciona para `/`. |
-| `GET /dados` | API JSON usada pela página para obter dados do sensor e estados dos atuadores. Responde com `t` (temperatura, uma casa decimal), `u` (umidade arredondada para inteiro), `s` (estado do sensor), `fan` (booleano do ventilador) e `water` (booleano da bomba). Valores `t` e `u` são `null` enquanto ainda não há leitura válida disponível. |
+| `POST /controle` | Recebe `device` (`FAN`, `WATER` ou `HEATER`) e `state` (`ON` ou `OFF`) dos botões de teste e encaminha o comando validado ao firmware. |
+| `GET /dados` | API JSON usada pela página para obter dados do sensor e estados dos atuadores. Responde com `t` (temperatura), `u` (umidade), `soil` (umidade do solo), `s` (estado do DHT11) e os booleanos `fan`, `water` e `heater`. `soil` permanece `null` enquanto não houver sensor de solo integrado. |
 
 Estados do sensor em `/dados`: `0` = aguardando leitura, `1` = leitura normal, `2` = falha persistente.
 
 Comandos reconhecidos no campo **Enviar texto para o display** (sem distinção entre maiúsculas e minúsculas):
 
-| Texto enviado | Flag atualizada |
+| Texto enviado | Ação |
 |---|---|
 | `FAN: ON` | Inicia/reinicia o ciclo repetitivo do ventilador: GPIO 19 fica HIGH por 30 segundos e LOW por 30 segundos; atualiza `wind_on`. |
 | `FAN: OFF` | Interrompe o ciclo, desliga o ventilador e coloca GPIO 19 em LOW (`wind_on`). |
-| `WATER: ON` | Liga a flag lógica da bomba (`water_on`). |
-| `WATER: OFF` | Desliga a flag lógica da bomba (`water_on`). |
+| `WATER: ON` | Liga o relé da bomba em GPIO 25 (HIGH) e atualiza `water_on`. |
+| `WATER: OFF` | Desliga o relé da bomba em GPIO 25 (LOW) e atualiza `water_on`. |
+| `HEATER: ON` | Liga o relé do aquecedor em GPIO 26 (HIGH). |
+| `HEATER: OFF` | Desliga o relé do aquecedor em GPIO 26 (LOW). |
 
-Quando uma flag muda, o firmware agenda um envio imediato do estado atualizado ao Supabase, assim que houver leitura do sensor e conexão Wi-Fi. Os comandos também aparecem em **Mensagem Web** no TFT.
+Quando o estado da FAN ou da bomba muda, o firmware agenda um envio imediato ao Supabase, assim que houver leitura do sensor e conexão Wi-Fi. O status dos três atuadores também aparece na página web e no display; os comandos aparecem em **Mensagem Web** no TFT.
 
 ### Supabase REST API
 
@@ -144,7 +149,7 @@ O cliente HTTPS usa `WiFiClientSecure::setInsecure()`, portanto não valida o ce
 | `src/network/SupabaseClient.*` | Envio HTTPS/REST ao Supabase em uma tarefa FreeRTOS. |
 | `src/app/TextUtils.*` | Remoção de acentos e escape HTML. |
 | `src/app/StandbyManager.*` | Utilitário antigo de standby; não é instanciado pelo `main.cpp` atual. |
-| `eletronica/Diagrama_ESP32_DHT11_TFT.svg` | Diagrama das ligações atuais do ESP32, DHT11 e TFT ST7789, com sensor resistivo de solo, ventilador, bomba d'água e aquecedor separados como componentes previstos, ainda sem pinos definidos. |
+| `eletronica/Diagrama_ESP32_DHT11_TFT.svg` | Diagrama das ligações do ESP32, DHT11 e TFT ST7789, incluindo os relés FAN (GPIO 19), bomba (GPIO 25) e aquecedor (GPIO 26). O sensor de solo segue previsto, sem pino definido. |
 | `eletronica/` (demais imagens) | Diagramas de referência antigos com Arduino Uno; não representam a pinagem atual do firmware ESP32. |
 
 ### Diagrama de ligação atual

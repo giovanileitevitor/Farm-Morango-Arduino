@@ -21,7 +21,7 @@ String mensagemWeb;
 unsigned long ultimoEnvio = 0;
 bool jaEnviou = false;
 
-// Estado da saída física da FAN e flags dos demais atuadores ainda sem saída física.
+// Estado das saídas físicas dos relés dos atuadores.
 bool aguaLigada = false;
 bool ventoLigado = false;
 bool aquecedorLigado = false;
@@ -108,6 +108,10 @@ void setup() {
   pinMode(LED_PIN, OUTPUT);
   digitalWrite(FAN_RELAY_PIN, LOW);
   pinMode(FAN_RELAY_PIN, OUTPUT);
+  digitalWrite(WATER_RELAY_PIN, LOW);
+  pinMode(WATER_RELAY_PIN, OUTPUT);
+  digitalWrite(HEATER_RELAY_PIN, LOW);
+  pinMode(HEATER_RELAY_PIN, OUTPUT);
 
   if (!display.begin()) {
     Serial.println("Falha ao iniciar o display SSD1306");
@@ -146,9 +150,19 @@ void setup() {
       digitalWrite(FAN_RELAY_PIN, LOW);
     } else if (comando == "WATER: ON" && !aguaLigada) {
       aguaLigada = true;
+      digitalWrite(WATER_RELAY_PIN, HIGH);
       estadoAlterado = true;
     } else if (comando == "WATER: OFF" && aguaLigada) {
       aguaLigada = false;
+      digitalWrite(WATER_RELAY_PIN, LOW);
+      estadoAlterado = true;
+    } else if (comando == "HEATER: ON" && !aquecedorLigado) {
+      aquecedorLigado = true;
+      digitalWrite(HEATER_RELAY_PIN, HIGH);
+      estadoAlterado = true;
+    } else if (comando == "HEATER: OFF" && aquecedorLigado) {
+      aquecedorLigado = false;
+      digitalWrite(HEATER_RELAY_PIN, LOW);
       estadoAlterado = true;
     }
 

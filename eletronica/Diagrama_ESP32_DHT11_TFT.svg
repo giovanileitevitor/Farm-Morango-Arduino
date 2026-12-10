@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1160" viewBox="0 0 1600 1160" role="img" aria-labelledby="title desc">
   <title id="title">Morango Farm — ligações atuais e componentes previstos</title>
-  <desc id="desc">Diagrama das ligações atuais de ESP32, DHT11 e TFT, com sensor resistivo de solo, ventilador, bomba d'água e aquecedor mostrados à parte como componentes previstos, sem pinos definidos.</desc>
+  <desc id="desc">Diagrama do ESP32 com DHT11 e TFT conectados e GPIOs definidos para os relés do ventilador (GPIO 19), bomba d'água (GPIO 25) e aquecedor (GPIO 26). O sensor resistivo de solo segue previsto sem pino definido.</desc>
   <defs>
     <linearGradient id="bg" x2="0" y2="1"><stop stop-color="#f7fbff"/><stop offset="1" stop-color="#eaf1f8"/></linearGradient>
     <linearGradient id="board" x2="0" y2="1"><stop stop-color="#16835b"/><stop offset="1" stop-color="#086344"/></linearGradient>
@@ -12,13 +12,15 @@
       .head{font-size:23px;font-weight:700}.body{font-size:17px}.small{font-size:14px;fill:#536b7c}
       .pin{font-size:15px;font-weight:700;fill:#163044}.wire{fill:none;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
       .planned{fill:#f9fbfd;stroke:#94a8b7;stroke-width:2;stroke-dasharray:8 6;rx:16}
+      .assigned{fill:#f2fbf6;stroke:#16835b;stroke-width:2;rx:16}
       .plannedText{font-size:16px;font-weight:700}.plannedNote{font-size:13px;fill:#718391}
+      .gpioFan{font-size:15px;font-weight:700;fill:#8010a0}.gpioWater{font-size:15px;font-weight:700;fill:#0055cc}.gpioHeater{font-size:15px;font-weight:700;fill:#d62828}
       .power{stroke:#e44343}.ground{stroke:#293541}.dht{stroke:#e9b82d}.cs{stroke:#f28c28}.sck{stroke:#9959bd}.dc{stroke:#3878d4}.rst{stroke:#16a6b5}.mosi{stroke:#17a45b}
     </style>
   </defs>
   <rect width="1600" height="1160" fill="url(#bg)"/>
-  <text x="800" y="64" text-anchor="middle" class="title">Morango Farm — ligações e componentes previstos</text>
-  <text x="800" y="98" text-anchor="middle" class="subtitle">ESP32 DevKit · DHT11 e TFT 240 × 320 ST7789 atualmente conectados</text>
+  <text x="800" y="64" text-anchor="middle" class="title">Morango Farm — ligações e GPIOs dos relés</text>
+  <text x="800" y="98" text-anchor="middle" class="subtitle">ESP32 DevKit · DHT11, TFT 240 × 320 ST7789 e saídas dos atuadores</text>
 
   <!-- Cabos de sinal, desenhados antes dos módulos para ficarem atrás deles. -->
   <path class="wire power" d="M440 430 H530"/><path class="wire dht" d="M440 480 H530"/><path class="wire ground" d="M440 530 H530"/>
@@ -63,6 +65,8 @@
   <text x="1005" y="486" text-anchor="end" class="pin">3V3</text><text x="1005" y="518" text-anchor="end" class="pin">GND</text>
   <text x="1005" y="550" text-anchor="end" class="pin">GPIO 5</text><text x="1005" y="582" text-anchor="end" class="pin">GPIO 18</text>
   <text x="1005" y="614" text-anchor="end" class="pin">GPIO 21</text><text x="1005" y="646" text-anchor="end" class="pin">GPIO 22</text><text x="1005" y="678" text-anchor="end" class="pin">GPIO 23</text>
+  <circle cx="1030" cy="710" r="8" fill="#8010a0"/><circle cx="1030" cy="738" r="8" fill="#0055cc"/><circle cx="1030" cy="766" r="8" fill="#d62828"/>
+  <text x="1005" y="716" text-anchor="end" class="pin">GPIO 19 · FAN</text><text x="1005" y="744" text-anchor="end" class="pin">GPIO 25 · BOMBA</text><text x="1005" y="772" text-anchor="end" class="pin">GPIO 26 · AQUECEDOR</text>
 
   <!-- TFT retrato ST7789 -->
   <rect x="1120" y="180" width="430" height="610" class="card"/>
@@ -84,9 +88,9 @@
   <circle cx="1120" cy="544" r="7" fill="#f28c28"/><circle cx="1120" cy="576" r="7" fill="#9959bd"/>
   <circle cx="1120" cy="608" r="7" fill="#3878d4"/><circle cx="1120" cy="640" r="7" fill="#16a6b5"/><circle cx="1120" cy="672" r="7" fill="#17a45b"/>
 
-  <!-- Componentes planejados: aparecem separados para não sugerir uma ligação ainda inexistente. -->
+  <!-- Sensor do solo segue planejado; os outros três atuadores já têm GPIO de comando definido. -->
   <rect x="50" y="815" width="1500" height="165" rx="18" fill="#fff" stroke="#d3e0e9" stroke-width="2"/>
-  <text x="800" y="846" text-anchor="middle" class="head">Componentes previstos — sem pinos ou ligações definidos</text>
+  <text x="800" y="846" text-anchor="middle" class="head">Atuadores e GPIOs atribuídos · módulos de relé em nível HIGH</text>
 
   <rect x="70" y="862" width="350" height="100" class="planned"/>
   <!-- Sensor resistivo: módulo e duas sondas -->
@@ -96,32 +100,32 @@
   <text x="155" y="925" class="small">Umidade do solo (%)</text>
   <text x="155" y="946" class="plannedNote">Previsto · sem pinos definidos</text>
 
-  <rect x="440" y="862" width="350" height="100" class="planned"/>
+  <rect x="440" y="862" width="350" height="100" class="assigned"/>
   <!-- Ventilador -->
   <circle cx="485" cy="908" r="29" fill="none" stroke="#738895" stroke-width="3"/>
   <path d="M485 906 C478 899 480 884 488 882 C494 889 491 899 485 906 Z M487 908 C495 901 509 904 511 912 C504 918 493 914 487 908 Z M483 910 C485 920 475 930 467 926 C465 917 474 911 483 910 Z" fill="#36a178"/>
   <circle cx="485" cy="908" r="4" fill="#167652"/>
-  <text x="530" y="902" class="plannedText">Ventilador</text>
-  <text x="530" y="925" class="small">Acionamento futuro</text>
-  <text x="530" y="946" class="plannedNote">Previsto · sem pinos definidos</text>
+  <text x="530" y="902" class="plannedText">Ventilador · relé</text>
+  <text x="530" y="925" class="gpioFan">Sinal IN → GPIO 19</text>
+  <text x="530" y="946" class="plannedNote">FAN: ON/OFF · ciclo de 30 s</text>
 
-  <rect x="810" y="862" width="350" height="100" class="planned"/>
+  <rect x="810" y="862" width="350" height="100" class="assigned"/>
   <!-- Bomba d'água -->
   <rect x="834" y="891" width="50" height="38" rx="7" fill="#e4edf2" stroke="#738895" stroke-width="3"/>
   <path d="M884 900 h13 v-12 M842 934 h35" fill="none" stroke="#738895" stroke-width="4" stroke-linecap="round"/>
   <circle cx="858" cy="910" r="11" fill="none" stroke="#36a178" stroke-width="3"/>
   <path d="M858 904 v12 M852 910 h12" stroke="#36a178" stroke-width="2"/>
-  <text x="910" y="902" class="plannedText">Bomba d'água</text>
-  <text x="910" y="925" class="small">Acionamento futuro</text>
-  <text x="910" y="946" class="plannedNote">Prevista · sem pinos definidos</text>
+  <text x="910" y="902" class="plannedText">Bomba d'água · relé</text>
+  <text x="910" y="925" class="gpioWater">Sinal IN → GPIO 25</text>
+  <text x="910" y="946" class="plannedNote">WATER: ON/OFF</text>
 
-  <rect x="1180" y="862" width="350" height="100" class="planned"/>
+  <rect x="1180" y="862" width="350" height="100" class="assigned"/>
   <!-- Aquecedor com chama -->
   <path d="M1233 930 C1219 918 1231 906 1237 896 C1238 906 1249 907 1248 918 C1258 908 1257 897 1253 889 C1275 909 1271 931 1253 940 C1242 945 1234 938 1233 930 Z" fill="#e58b32"/>
   <path d="M1244 930 C1241 924 1247 920 1250 915 C1258 925 1255 934 1249 936 C1246 936 1244 933 1244 930 Z" fill="#ffd166"/>
-  <text x="1290" y="902" class="plannedText">Aquecedor</text>
-  <text x="1290" y="925" class="small">Acionamento futuro</text>
-  <text x="1290" y="946" class="plannedNote">Previsto · sem pinos definidos</text>
+  <text x="1290" y="902" class="plannedText">Aquecedor · relé</text>
+  <text x="1290" y="925" class="gpioHeater">Sinal IN → GPIO 26</text>
+  <text x="1290" y="946" class="plannedNote">HEATER: ON/OFF</text>
 
   <!-- Legenda e observações elétricas -->
   <rect x="50" y="995" width="1500" height="145" rx="18" fill="#fff" stroke="#d3e0e9" stroke-width="2"/>
@@ -135,5 +139,5 @@
   <path class="wire rst" d="M1130 1029 H1175"/><text x="1188" y="1035" class="small">RESET</text>
   <path class="wire mosi" d="M1285 1029 H1330"/><text x="1343" y="1035" class="small">MOSI</text>
   <text x="80" y="1080" class="small">MISO não é usado. Una todos os GNDs e alimente os módulos conforme a especificação de cada placa.</text>
-  <text x="80" y="1110" class="small">Os quatro componentes previstos estão ilustrados sem fios e sem números de pinos para deixar claro que ainda não foram integrados.</text>
+  <text x="80" y="1110" class="small">O sensor resistivo do solo segue sem GPIO definido. Use módulos relé adequados e una o GND do módulo ao GND do ESP32.</text>
 </svg>

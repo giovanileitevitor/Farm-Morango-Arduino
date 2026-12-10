@@ -5,6 +5,7 @@
 void WebPortal::begin() {
   _server.on("/", HTTP_GET, [this] { _handleRoot(); });
   _server.on("/enviar", HTTP_POST, [this] { _handleSend(); });
+  _server.on("/controle", HTTP_POST, [this] { _handleControl(); });
   _server.on("/dados", HTTP_GET, [this] { _handleData(); });
   _server.onNotFound([this] {
     _server.send(404, "text/plain", "Pagina nao encontrada");
@@ -38,6 +39,29 @@ void WebPortal::_handleSend() {
   }
   _server.sendHeader("Location", "/");
   _server.send(303);
+}
+
+void WebPortal::_handleControl() {
+  String device = _server.arg("device");
+  String state = _server.arg("state");
+  device.trim();
+  state.trim();
+  device.toUpperCase();
+  state.toUpperCase();
+
+  const bool knownDevice = device == "FAN" || device == "WATER" || device == "HEATER";
+  if (!knownDevice || (state != "ON" && state != "OFF")) {
+    _server.send(400, "application/json", "{\"ok\":false,\"error\":\"invalid control\"}");
+    return;
+  }
+  if (!_onText) {
+    _server.send(503, "application/json", "{\"ok\":false,\"error\":\"control unavailable\"}");
+    return;
+  }
+
+  if (_onActivity) _onActivity();
+  _onText(device + ": " + state);
+  _server.send(200, "application/json", "{\"ok\":true}");
 }
 
 // JSON consultado pela página a cada 2 s.
@@ -83,6 +107,9 @@ h2{font-size:1rem;color:#00008b;margin:20px 0 8px}
 .estado{font-size:1rem;font-weight:bold}
 .estado.ligado{color:#008000}
 .estado.desligado{color:#666}
+.output-btn{width:100%;box-sizing:border-box;margin-top:8px;padding:8px 3px;font-size:.78rem;border:none;border-radius:8px;color:#fff;background:#008000}
+.output-btn.ligado{background:#b42335}
+.output-btn:disabled{opacity:.6}
 textarea{width:100%;box-sizing:border-box;font-size:1.1rem;padding:10px;border:2px solid #f2a5b5;border-radius:10px;resize:none;color:#00008b}
 textarea::placeholder{color:#00008b}
 button{width:100%;margin-top:12px;padding:14px;font-size:1.1rem;border:none;border-radius:10px;background:#d6284a;color:#00008b}
@@ -98,10 +125,11 @@ small{color:#00008b}
   <div class='medida'><div class='valor'><span id='soil'>--</span>%</div><div class='rotulo'>Resist&ecirc;ncia do solo</div></div>
 </div>
 <div id='status'>Carregando...</div>
+<h2>Teste das sa&iacute;das</h2>
 <div class='atuadores'>
-  <div class='atuador'><span class='rotulo'>Ventilador</span><span id='fan' class='estado desligado'>Desligado</span></div>
-  <div class='atuador'><span class='rotulo'>Bomba d'água</span><span id='water' class='estado desligado'>Desligada</span></div>
-  <div class='atuador'><span class='rotulo'>Aquecedor</span><span id='heater' class='estado desligado'>Desligado</span></div>
+  <div class='atuador'><span class='rotulo'>Ventilador</span><span id='fan' class='estado desligado'>Desligado</span><button type='button' class='output-btn' id='fanBtn' onclick="alternar('fan')">Ligar FAN</button></div>
+  <div class='atuador'><span class='rotulo'>Bomba d'água</span><span id='water' class='estado desligado'>Desligada</span><button type='button' class='output-btn' id='waterBtn' onclick="alternar('water')">Ligar bomba</button></div>
+  <div class='atuador'><span class='rotulo'>Aquecedor</span><span id='heater' class='estado desligado'>Desligado</span><button type='button' class='output-btn' id='heaterBtn' onclick="alternar('heater')">Ligar aquecedor</button></div>
 </div>
 
 <h2>Enviar texto para o display</h2>
@@ -118,6 +146,27 @@ small{color:#00008b}
   html += TextUtils::escapaHtml(_current);
   html += F(R"rawliteral(</div></div>
 <script>
+var estadosSaida = {fan:false,water:false,heater:false};
+var controlePendente = false;
+function alternar(dispositivo){
+  if(controlePendente) return;
+  var ligado = estadosSaida[dispositivo];
+  var state = ligado ? 'OFF' : 'ON';
+  controlePendente = true;
+  document.querySelectorAll('.output-btn').forEach(function(button){button.disabled=true;});
+  var device = dispositivo === 'fan' ? 'FAN' : (dispositivo === 'water' ? 'WATER' : 'HEATER');
+  fetch('/controle',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'device='+device+'&state='+state})
+    .then(function(r){if(!r.ok) throw new Error('Falha no comando'); return r.json();})
+    .then(function(){atualiza();})
+    .catch(function(){document.getElementById('status').textContent='Falha ao enviar o comando';document.getElementById('status').className='falha';})
+    .finally(function(){controlePendente=false;document.querySelectorAll('.output-btn').forEach(function(button){button.disabled=false;});});
+}
+function atualizaBotao(id,dispositivo,ligado,label){
+  estadosSaida[dispositivo]=ligado;
+  var button=document.getElementById(id);
+  button.textContent=(ligado?'Desligar ':'Ligar ')+label;
+  button.className='output-btn '+(ligado?'ligado':'');
+}
 function atualiza(){
   fetch('/dados').then(function(r){return r.json();}).then(function(d){
     document.getElementById('t').textContent = d.t === null ? '--' : d.t.toFixed(1);
@@ -126,12 +175,15 @@ function atualiza(){
     var fan = document.getElementById('fan');
     fan.textContent = d.fan ? 'Ligado' : 'Desligado';
     fan.className = 'estado ' + (d.fan ? 'ligado' : 'desligado');
+    atualizaBotao('fanBtn','fan',d.fan,'FAN');
     var water = document.getElementById('water');
     water.textContent = d.water ? 'Ligada' : 'Desligada';
     water.className = 'estado ' + (d.water ? 'ligado' : 'desligado');
+    atualizaBotao('waterBtn','water',d.water,'bomba');
     var heater = document.getElementById('heater');
     heater.textContent = d.heater ? 'Ligado' : 'Desligado';
     heater.className = 'estado ' + (d.heater ? 'ligado' : 'desligado');
+    atualizaBotao('heaterBtn','heater',d.heater,'aquecedor');
     var st = document.getElementById('status');
     st.className = '';
     if (d.s === 1) st.textContent = 'Sensor OK - atualiza a cada 2 s';

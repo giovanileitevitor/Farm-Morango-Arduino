@@ -36,5 +36,6 @@ private:
   String _buildPage();
   void _handleRoot();
   void _handleSend();
+  void _handleControl();
   void _handleData();
 };
